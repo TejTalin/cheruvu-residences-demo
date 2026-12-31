@@ -2,7 +2,7 @@
 
 Live demo: https://cheruvu-residences-demo.vercel.app/
 
-Private GitHub repository: https://github.com/TejTalin/cheruvu-residences-demo
+Public GitHub repository: https://github.com/TejTalin/cheruvu-residences-demo
 
 This README is the complete handoff for Claude. It explains what this project is, what is inside the repository, how the demo reached its current state, every major version attempted, the mistakes made, how often the same problems repeated, how they were addressed, what Tej accepted or rejected, what remains unresolved, and the rules that must be followed before changing anything.
 
@@ -16,7 +16,7 @@ The current repository contains the clean runtime version deployed at the live l
 
 Current facts:
 
-- Repository visibility: private.
+- Repository visibility: public. It was created private on 1 January 2027 and changed to public later that day at Tej request.
 - Default branch: `main`.
 - Initial clean upload commit: `3c04077`.
 - Repository file count at upload: 242 files.
@@ -1642,7 +1642,7 @@ Codespaces complication:
 
 Verification:
 
-- Repository private.
+- Repository private at upload verification. Tej later asked for it to be made public on 1 January 2027, and the repository page was verified as public after the change.
 - `main` exists.
 - One initial commit.
 - Folders present: `model`, `props`, `tex`, `vendor`.
@@ -2253,4 +2253,4 @@ Start from the current clean runtime. Preserve the easy flow. Prove one hero vie
 
 Current live demo: https://cheruvu-residences-demo.vercel.app/
 
-Current private repository: https://github.com/TejTalin/cheruvu-residences-demo
+Current public repository: https://github.com/TejTalin/cheruvu-residences-demo
