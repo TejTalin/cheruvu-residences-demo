@@ -108,3 +108,10 @@ These sweeps measure the picture for black, burnt or flat areas. They do not rep
 - Balcony and sit-out now have separate buttons in the walk.
 - "Watch this home" video was not built: faults came first.
 - Sun patches are baked into the rooms, so they stay faintly visible on cloudy days.
+
+### 18:45, 1 Jan: light changed, all floor 9 pictures being remade
+- The targets are lit by a low sun. My first set used 8:12 on 14 January and read as dusk. Now: 5 April 2027, true Hyderabad sun; east flats 902 and 904 at 6:40 (sunrise over the lake), west flats 901 and 903 at 18:00 (sunset). Settings in `scripts/light.sh`.
+- Lamps weaker in the rooms the sun reaches, full in the rooms it does not. Downlights use a photometric (IES) web made for this project.
+- Fixed in the shared shell and kit, so in all four flats: wall pieces over doors and windows stood 15 mm proud and could be seen through; light slits beside closed doors; slit at the end of the 904 TV wall; blotchy steel; dark shower glass; washing hanging in front of the lens; shelves across the lounge TV.
+- Resume: `bash /Users/Talin/Projects/cheruvu-blend/runall.sh` (skips finished pictures).
+- Dusk and sunrise views of the whole building work in `scripts/tower.py` (`night=1`, `hr=`).
