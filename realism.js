@@ -59,11 +59,13 @@ export function addRealism({S,M,TM,GL,uN,uT,phone,trees,redraw}){
   const mats=new Set([...Object.values(M||{}),...Object.values(TM||{})].filter(m=>m&&m.isMeshStandardMaterial));
   // never kept on the balcony you stand on: old plants and box chairs, and the shell's own curtain, glass and rail, which the flat has too
   const DUP=[M.leaf,M.pot,M.leather,TM?.leaf,TM?.pot,TM?.leather,TM?.curtain,TM?.glass,TM?.rail].filter(Boolean);
+  // and the old planters in the shared corridor, where the walk has its own
+  const OLDPOT=[M.leaf,M.pot,TM?.leaf,TM?.pot].filter(Boolean),hall=`if(uHide.y>uHide.x&&vPerfectW.y>uHideY.x&&vPerfectW.y<uHideY.y&&((vPerfectW.x>-6.6&&vPerfectW.x<7.1&&vPerfectW.z>-14.2&&vPerfectW.z<-10.8)||(vPerfectW.x>-8.9&&vPerfectW.x<-6.3&&vPerfectW.z>-20.7&&vPerfectW.z<12.4)))discard;`;
   for(const m of mats){
-    wrap(m,'perfectHide'+(DUP.includes(m)?'P':''),{uHide,uHideY,uKeep},s=>{
+    wrap(m,'perfectHide'+(DUP.includes(m)?'P':'')+(OLDPOT.includes(m)?'H':''),{uHide,uHideY,uKeep},s=>{
       const plant=DUP.includes(m);
       s.fragmentShader=s.fragmentShader
-        .replace('#include <map_fragment>','#include <map_fragment>\n'+(plant?hideCode.replace('&&!keep',''):hideCode))
+        .replace('#include <map_fragment>','#include <map_fragment>\n'+(plant?hideCode.replace('&&!keep',''):hideCode)+(OLDPOT.includes(m)?hall:''))
         .replace('void main() {','uniform vec4 uHide;uniform vec2 uHideY;uniform vec4 uKeep[4];\nvoid main() {');
     });
   }

@@ -29,7 +29,7 @@ See also `DESIGN.md` (one-page direction), `ASSETS.md` (licence log). Bakes, tes
 | 22 | Stick people | Improved. Proper figures, still simple |
 | 23, 24, 25 | Rear walls, roof, stilt props | Improved |
 | 26 | Washed-out morning | Fixed |
-| 27 | Shimmer on thin lines | NOT CHECKED in motion |
+| 27 | Shimmer on thin lines | Measured with tiny camera moves: under 0.07% of pixels flicker at laptop and phone sizes |
 | 28, 29, 30, 31, 36, 37 | Layout, menu, labels, flat colours | No overlap at the eight sizes tested |
 | 32 | WhatsApp number | Empty on purpose: `PROJECT.whatsapp` in `app.js` |
 | 33 | Vercel Hobby plan | Non-commercial. Needs Tej before any sale |
@@ -44,6 +44,9 @@ See also `DESIGN.md` (one-page direction), `ASSETS.md` (licence log). Bakes, tes
 - Hairline gaps where wall pieces met, in all four types. One thin line beside the 901 kitchen window remains.
 - Grey smears on wall ends in 904.
 - Outdoor-lit strip of wall above the balcony doors in 901 (blue by day, peach at sunset).
+- Shared corridor: its floor was covered by an outdoor-lit copy (blue by day, split colours at night). Now ivory marble, old planters gone, 904 entrance lit in the evening.
+- 904 staff room and its toilet were black in the evening and blank white by day. Lit.
+- Holes in 904's cushions, sofas and bedding closed; smudges on 904's wardrobes evened out.
 - Indoors, scenery outside the view is no longer drawn. Phone mode: 904 from 1.95 to 1.39 million triangles in all; the flats alone are 343,000 (904), 122,000, 114,000 and 118,000.
 - Pooja arrivals faced away from the mandir; 903 bathroom arrival faced a wall.
 
