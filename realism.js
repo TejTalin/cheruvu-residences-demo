@@ -108,41 +108,10 @@ export function addRealism({S,M,TM,GL,uN,uT,phone,trees,redraw}){
   // shadow line on the wall itself instead.
   counts.slabReveals=0;
 
-  // AC outdoor units with grille texture, placed on balcony edges in a
-  // deterministic lived-in pattern. Not every flat, not random clutter.
-  const acTex=canvasTexture((g,w,h)=>{
-    g.fillStyle='#e8e4da';g.fillRect(0,0,w,h);g.strokeStyle='#8b8d89';g.lineWidth=5;g.strokeRect(8,8,w-16,h-16);
-    g.strokeStyle='#7d8380';g.lineWidth=3;
-    for(let y=34;y<h-24;y+=18){g.beginPath();g.moveTo(24,y);g.lineTo(w-24,y);g.stroke()}
-    g.strokeStyle='#9aa09c';g.lineWidth=3;g.beginPath();g.arc(w/2,h/2,42,0,7);g.stroke();g.beginPath();g.arc(w/2,h/2,18,0,7);g.stroke();
-  });
-  const acMat=new T.MeshStandardMaterial({map:acTex,emissive:'#8f8a80',emissiveMap:acTex,emissiveIntensity:.10,roughness:.62,envMapIntensity:.55});
-  const acs=[];
-  for(let f=2;f<=14;f++){
-    const y=4+(f-1)*3.15+.62;
-    for(const z of [-12,-4,5,14])if(hash(f,z,1)>.42)acs.push([25.95,y,z,Math.PI/2]);
-    for(const z of [-10,0,10])if(hash(f,z,2)>.55)acs.push([-25.85,y,z,-Math.PI/2]);
-    for(const x of [-17,-6,7,18])if(hash(f,x,3)>.58)acs.push([x,y,-17.9,Math.PI]);
-    for(const x of [-15,0,15])if(hash(f,x,4)>.66)acs.push([x,y,21.1,0]);
-  }
-  instanced(group,new T.BoxGeometry(.82,.58,.26),acMat,acs,([x,y,z,r])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1)},false);
-  counts.acUnits=acs.length;
-
-  // Balcony planters: terracotta troughs plus layered green crowns. Kept on
-  // slab edges so they read as residents' plants, not decoration in air.
-  const troughMat=new T.MeshStandardMaterial({color:'#9a5b3d',roughness:.9});
-  const crownMat=new T.MeshStandardMaterial({roughness:.95,envMapIntensity:.55,emissive:'#2e4a22',emissiveIntensity:.3});
-  const troughs=[],crowns=[];
-  for(let f=2;f<=14;f++){
-    const y=4+(f-1)*3.15+.28;
-    for(const z of [-13,-5,4,13])if(hash(f,z,8)>.38){troughs.push([25.72,y,z,Math.PI/2]);crowns.push([25.78,y+.34,z,hash(f,z,9)])}
-    for(const z of [-9,2,12])if(hash(f,z,10)>.48){troughs.push([-25.62,y,z,-Math.PI/2]);crowns.push([-25.68,y+.34,z,hash(f,z,11)])}
-    for(const x of [-18,-7,6,17])if(hash(f,x,12)>.52){troughs.push([x,y,-17.55,0]);crowns.push([x,y+.34,-17.62,hash(f,x,13)])}
-  }
-  instanced(group,new T.BoxGeometry(1.25,.30,.34),troughMat,troughs,([x,y,z,r])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1)},false);
-  const crownGeo=new T.IcosahedronGeometry(.34,2);crownGeo.scale(1.2,.68,.75);
-  instanced(group,crownGeo,crownMat,crowns,([x,y,z,r],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r*6.28,0);const s=.85+r*.45;dummy.scale.set(s,s,s);col.setHSL(.27+r*.05,.46,.34+r*.13)},false);
-  counts.balconyPlanters=troughs.length;
+  // The building model already carries its own AC ledges and balcony plants.
+  // The extra units and troughs that used to be added here sat at guessed
+  // coordinates, so many hung in open air. They stay out.
+  counts.acUnits=0;counts.balconyPlanters=0;
 
   // Organised ground detail: driveway dashes, zebra crossing, kerb stones,
   // visitor parking lines and speed breaker. Coordinates follow gate,
@@ -153,30 +122,12 @@ export function addRealism({S,M,TM,GL,uN,uT,phone,trees,redraw}){
   for(const k of ['line','mustard','cane','warm'])if(M[k])wrap(M[k],'perfectRoad',{},sh=>{
     sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float gnd=1.-smoothstep(.25,.6,vPerfectW.y);float lum=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lum)*vec3(.94,.92,.88),gnd*.85);}');
   });
-  const dashGeo=new T.BoxGeometry(1.7,.025,.16);
-  const path=[[40,25],[34,21],[28,16],[23,9],[19,3],[17,-1]];
-  const dashes=[];
-  for(let i=0;i<path.length-1;i++){
-    const [x1,z1]=path[i],[x2,z2]=path[i+1],len=Math.hypot(x2-x1,z2-z1),ang=Math.atan2(-(z2-z1),x2-x1);
-    for(let d=1.2;d<len;d+=3.2)dashes.push([x1+(x2-x1)*d/len,.075,z1+(z2-z1)*d/len,ang]);
-  }
-  instanced(group,dashGeo,paintMat,dashes,([x,y,z,r])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1)},false);
   const zebra=[];for(let i=0;i<6;i++)zebra.push([38.5,.08,18.4+i*.92,0]);
   instanced(group,new T.BoxGeometry(2.7,.025,.38),paintMat,zebra,([x,y,z,r])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1)},false);
-  const kerbs=[];
-  for(let i=1;i<path.length-1;i++){ // no kerb lines across the gate apron: they converged on the cabin and read as sticks
-    const [x1,z1]=path[i],[x2,z2]=path[i+1],len=Math.hypot(x2-x1,z2-z1),ang=Math.atan2(-(z2-z1),x2-x1),nx=-(z2-z1)/len,nz=(x2-x1)/len;
-    for(let d=.6;d<len;d+=1.25)for(const side of [-3.4,3.4])kerbs.push([x1+(x2-x1)*d/len+nx*side,.14,z1+(z2-z1)*d/len+nz*side,ang,Math.floor(d/1.25)%2]);
-  }
-  const kerbMat=new T.MeshStandardMaterial({roughness:.9}); // instance colour only: vertexColors with no colour attribute rendered kerbs black
-  instanced(group,new T.BoxGeometry(.92,.05,.15),kerbMat,kerbs,([x,y,z,r,k])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1);col.set(k?'#7d7a72':'#8a867c')},false);
-  const bayLines=[];
-  for(let i=0;i<7;i++)bayLines.push([19.5+i*1.55,.08,16.8,Math.PI/2]);
-  bayLines.push([24.15,.08,14.2,0],[24.15,.08,19.4,0]);
-  instanced(group,new T.BoxGeometry(5.2,.025,.13),paintMat,bayLines,([x,y,z,r])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1)},false);
-  const breaker=[];for(let i=0;i<7;i++)breaker.push([31.5,.13,13.2+i*.72,.62,i%2]);
-  instanced(group,new T.BoxGeometry(.58,.12,.52),kerbMat,breaker,([x,y,z,r,k])=>{dummy.position.set(x,y,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,1);col.set(k?'#55524c':'#a79b82')},false);
-  counts.roadMarkings=dashes.length+zebra.length+kerbs.length+bayLines.length+breaker.length;
+  // Centre dashes, loose kerb blocks, a second set of bay lines and a speed
+  // breaker crossed the real parking bays at odd angles. The site model has the
+  // correct bays, so only the gate crossing is painted here.
+  counts.roadMarkings=zebra.length;
 
   // Mulch rings under near trees, organised and quiet.
   const nearTrees=[...(trees?.near||[]),...(trees?.far||[])].filter(t=>Math.hypot(t[0],t[1])<105).slice(0,phone?26:44);
@@ -201,11 +152,9 @@ export function addRealism({S,M,TM,GL,uN,uT,phone,trees,redraw}){
   const plantSpots=[
     ['Plant01',32.8,19.2,1.12,.4],['Plant01',36.4,25.6,1.12,2.4],
     ['Plant01',17.2,-5.4,1.02,2.2],['Plant01',21.0,-5.4,1.02,.7],
-    ['Plant02',29.6,22.8,.9,1.1],['Plant02',27.8,19.8,.9,2.8],
-    ['Plant02',13.8,3.8,.92,.2],['Plant02',21.4,2.6,.92,1.7],
-    ['Plant02',20.8,10.6,.88,.8],['Plant02',26.8,12.4,.88,1.4]
+    ['Plant02',13.8,3.8,.92,.2],['Plant02',21.4,2.6,.92,1.7]
   ];
-  const lampSpots=[[35.2,27.8,.2],[29.2,18.6,1.2],[22.8,6.8,2.1],[18.8,-4.6,.6],[12.6,12.8,1.6],[20.4,15.4,2.7]];
+  const lampSpots=[]; // indoor lamps do not belong on a driveway
   counts.plants=0;counts.standingLamps=0;
   if(GL){
     // GLB is split into parts for upload limits; reassemble then parse.
