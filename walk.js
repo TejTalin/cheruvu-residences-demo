@@ -12,7 +12,7 @@ export function makeWalk({S,M,GL,R,TL,rooms,base,phone,got,ui}){
  
  const dot1=v=>{const t=new T.DataTexture(new Uint8Array([v,v,v,255]),1,1);t.needsUpdate=true;return t},black=dot1(0),far1=dot1(255);
  const Q={uLB:{value:0},uLG:{value:1},bMin:{value:new T.Vector3()},bMax:{value:new T.Vector3()},bPos:{value:new T.Vector3()},bOn:{value:0},uM:{value:black},uMD:{value:far1},uMV:{value:new T.Matrix4()},uMI:{value:new T.Matrix4()},uMY:{value:0},uMK:{value:0},uMS:{value:new T.Vector3()}};
- const LMF='uniform sampler2D lightMapN;uniform float uLB,uLG,uLH;vec4 lmT(vec2 p){vec4 a=texture2D(lightMap,p);float b=uLB*uLH;if(b>0.){vec4 e=texture2D(lightMapN,p);e.rgb*=1.2/(1.+1.6*max(e.r,max(e.g,e.b)));a=mix(a,e*uLG,b);}return a;}\n';
+ const LMF='uniform sampler2D lightMapN;uniform float uLB,uLG,uLH;vec4 lmT(vec2 p){vec4 a=texture2D(lightMap,p);float b=uLB*uLH;if(b>0.){vec4 e=texture2D(lightMapN,p);e.rgb*=vec3(1.17,1.25,1.38)/(1.+1.6*max(e.r,max(e.g,e.b)));a=mix(a,e*uLG,b);}return a;}\n';
  const BOX=`uniform vec3 bMin,bMax,bPos;uniform float bOn;varying vec3 vBW;vec3 boxP(vec3 r){vec3 p=vBW;if(bOn<.5||any(lessThan(p,bMin-.25))||any(greaterThan(p,bMax+.25)))return r;vec3 a=(bMax-p)/r,b=(bMin-p)/r,f=max(a,b);float t=max(.05,min(min(f.x,f.y),f.z));return p+r*t-bPos;}\n`;
  // one mirrored picture of the flat, blurred by how far the reflected thing stands from the floor
  const MIR=`uniform sampler2D uM,uMD;uniform mat4 uMV,uMI;uniform float uMY,uMK;uniform vec3 uMS;

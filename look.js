@@ -3,7 +3,7 @@ import * as T from 'three';
 // weather now: o cloud cover, h haze. wx.js writes the same object.
 export const WN={o:0,h:1};
 // slider t, zenith, horizon (sun side), sun glow, night amount, sun strength, sun colour, sky fill
-export const KEY=[[0,'#5f7fa8','#f0c096','#ff9a55',.3,1.7,'#ffae74',.40],[.14,'#4579b4','#dcdcd0','#ffcf96',.04,3.4,'#ffd9ab',.42],[.45,'#2f6cb0','#cbd9df','#ffe6bd',0,4.1,'#fff0da',.42],[.70,'#2b6cab','#d8d6c8','#ffd29a',0,4.2,'#ffe0b6',.40],[.80,'#2c68a2','#ecc79c','#ffae66',.12,4.0,'#ffca92',.40],[.87,'#274f7e','#f6a15e','#ff7434',.52,2.7,'#ffab6e',.44],[.93,'#18365e','#9a7d84','#e06a3e',.92,.42,'#94a8d6',.88],[1,'#0a1430','#22304c','#1c2740',1,.40,'#8ea8e0',.46]];
+export const KEY=[[0,'#5f7fa8','#f0c096','#ff9a55',.3,1.7,'#ffae74',.54],[.14,'#4579b4','#dcdcd0','#ffcf96',.04,3.4,'#ffd9ab',.42],[.45,'#2f6cb0','#cbd9df','#ffe6bd',0,4.1,'#fff0da',.42],[.70,'#2b6cab','#d8d6c8','#ffd29a',0,4.2,'#ffe0b6',.40],[.80,'#2c68a2','#ecc79c','#ffae66',.12,4.0,'#ffca92',.48],[.87,'#274f7e','#f6a15e','#ff7434',.52,2.7,'#ffab6e',.44],[.93,'#18365e','#9a7d84','#e06a3e',.92,.42,'#94a8d6',.88],[1,'#0a1430','#22304c','#1c2740',1,.40,'#8ea8e0',.46]];
 
 const pl=(x=0,y=0,z=0,w=0)=>({x,y,z,w}), MW=1024, MH=536;
 export const HZ={h:pl(),a:pl(),s:pl(0,1,0),p:pl(150,2900,.001,.055),l:pl(),wx:pl(),map:new T.DataTexture(new Uint8Array(MW*MH*4),MW,MH),w:MW,h2:MH,
@@ -62,7 +62,7 @@ if(q.y>.015){vec2 p=q.xz/(q.y+.16)+vec2(tm*.014,tm*.004);vec2 w=vec2(fb(p*.7),fb
  vec3 cl=mix(hz*1.05+.10*(1.-n),mix(vec3(1.02,1.,.97),glow*1.05,lo)*(1.-.88*n),.35+.5*s);c=mix(c,cl,a*mix(.62,.5,lo)*(1.-.55*n));
  c+=vec3(.7,.78,.95)*smoothstep(.75,1.,n)*step(.9986,h(floor(q.xz/(q.y+.3)*260.)))*smoothstep(.12,.45,q.y)*(1.-a);}
 c+=mix(vec3(1.,.95,.85),glow,lo*.6)*smoothstep(.99990,.99996,m)*26.*(1.-n)*pow(1.-ov,3.);
-if(ov>.01){vec2 p=q.xz/(y+.22)+vec2(tm*.02,tm*.006);vec2 w=vec2(fb(p*.5+1.),fb(p*.5+7.));float f=fb(p*.8+w*1.6);float L=dot(mix(hz,zen,.35),vec3(.3,.55,.15));vec3 gr=L*mix(vec3(.80,.84,.90),vec3(1.16,1.17,1.16),smoothstep(.25,.75,f));gr=mix(hz,gr,smoothstep(0.,.16,y)*.9+.1);c=mix(c,gr,ov*.97);}
+if(ov>.01){vec2 p=q.xz/(y+.22)+vec2(tm*.02,tm*.006);vec2 w=vec2(fb(p*.5+1.),fb(p*.5+7.));float f=fb(p*.8+w*1.6);float L=dot(mix(hz,zen,.35),vec3(.3,.55,.15));vec3 gr=L*mix(vec3(.80,.84,.90),vec3(1.16,1.17,1.16),smoothstep(.25,.75,f));gr=mix(hz,gr,smoothstep(0.,.16,y)*.9+.1);gr+=vec3(.15,.095,.06)*lt*(.35+.65*exp(-y*3.));c=mix(c,gr,ov*.97);}
 gl_FragColor=vec4(c*g,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -109,7 +109,7 @@ export function makeLook({R,S,cam,phone,M,TM,U,uN,uT,sun,hemi,sky}){
  let fixed=!post;function scrim(){fixed=true;for(const o of S.children){const m=o.material;if(m?.isShaderMaterial&&m.uniforms.o&&m.transparent){m.fragmentShader=m.fragmentShader.replace('vec4(.055,.125,.12,o*','vec4(.006,.017,.016,1.17*o*');m.needsUpdate=true}}}
  function render(mode){fixed||scrim();
   pace();const walk=mode==='walk',g=walk?1+.45*(1-night):1; // seen from a room, daylight outside runs a little hot
-  U.g.value=g;U.tm.value=uT.value;sun.intensity=sI*g;hemi.intensity=hI*g;cam.getWorldDirection(dir);const l=Math.hypot(dir.x,dir.z)||1,sd=U.sd.value,sl=Math.hypot(sd.x,sd.z)||1,s=.5+.5*(dir.x*sd.x+dir.z*sd.z)/l/sl;S.fog.color.copy(an).lerp(hz,s*s).multiplyScalar(g);const cg=U.lt.value*.9;HZ.h.x=(hz.r+.30*cg)*g;HZ.h.y=(hz.g+.17*cg)*g;HZ.h.z=(hz.b+.09*cg)*g;HZ.a.x=(an.r+.30*cg)*g;HZ.a.y=(an.g+.17*cg)*g;HZ.a.z=(an.b+.09*cg)*g;HZ.s.x=sd.x;HZ.s.y=sd.y;HZ.s.z=sd.z;HZ.l.y=uT.value;
+  U.g.value=g;U.tm.value=uT.value;sun.intensity=sI*g;hemi.intensity=hI*g;cam.getWorldDirection(dir);const l=Math.hypot(dir.x,dir.z)||1,sd=U.sd.value,sl=Math.hypot(sd.x,sd.z)||1,s=.5+.5*(dir.x*sd.x+dir.z*sd.z)/l/sl;S.fog.color.copy(an).lerp(hz,s*s).multiplyScalar(g);const cg=U.lt.value*.9*(1-.55*WN.o);HZ.h.x=(hz.r+.30*cg)*g;HZ.h.y=(hz.g+.17*cg)*g;HZ.h.z=(hz.b+.09*cg)*g;HZ.a.x=(an.r+.30*cg)*g;HZ.a.y=(an.g+.17*cg)*g;HZ.a.z=(an.b+.09*cg)*g;HZ.s.x=sd.x;HZ.s.y=sd.y;HZ.s.z=sd.z;HZ.l.y=uT.value;
   const ex=expo*(walk?X.expo:1);R.toneMappingExposure=ex;if(walk&&X.pre)X.pre(cam);
   if(!post||X.off){R.render(S,cam);return}
   R.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H)alloc(sz.x,sz.y);

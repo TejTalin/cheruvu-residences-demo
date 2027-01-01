@@ -8,7 +8,7 @@ export const NIGHT={value:0};                       // 0 day .. 1 evening, share
 const INT=6.2832*.8, H='tex/h/', cache={};
 const tx=(X,p,srgb,rep)=>cache[p]??=(()=>{const t=X.TL.load(p,()=>X.redraw&&X.redraw());t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=X.phone?4:8;t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;return t})();
 const lmap=(X,p)=>{const t=tx(X,p,1);t.flipY=false;t.channel=1;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t};
-const EV='vec4 evL(vec4 a){return vec4(a.rgb*1.2/(1.+1.6*max(a.r,max(a.g,a.b))),a.a);}\n'; // evening: walls under a lamp stay below white
+const EV='vec4 evL(vec4 a){return vec4(a.rgb*vec3(1.17,1.25,1.38)/(1.+1.6*max(a.r,max(a.g,a.b))),a.a);}\n'; // evening: walls under a lamp stay below white
 const LMX='vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );', LMN='vec4 lightMapTexel = mix(texture2D( lightMap, vLightMapUv ),evL(texture2D( lmN, vLightMapUv )),uNt);';
 // weave and grain catch the light even though the light itself is baked, and reflections fade where the room is dark
 const DET=`{vec3 Ld=normalize((viewMatrix*vec4(.62,.60,.18,0.)).xyz);irradiance*=clamp(1.+DK*(dot(normal,Ld)-dot(nonPerturbedNormal,Ld)),.35,1.7);}
