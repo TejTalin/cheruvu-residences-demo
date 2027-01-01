@@ -6,6 +6,7 @@ const go=el('button','go','Walk inside');go.onclick=()=>$('bW').click();
 const shut=()=>{document.body.classList.remove('menu');menu.setAttribute('aria-expanded','false')};
 menu.onclick=e=>{e.stopPropagation();const on=document.body.classList.toggle('menu');menu.setAttribute('aria-expanded',on)};
 const own=el('button','mO','Owner view',$('bar'));own.className='mo';own.onclick=()=>$('ownb').click();
+const sal=el('button','mS','Sales-office screen',$('bar'));sal.setAttribute('aria-pressed',new URLSearchParams(location.search).has('sales'));sal.onclick=()=>{const v=!document.body.classList.contains('sales');demo.sales(v);sal.setAttribute('aria-pressed',v)};sal.className='mo';
 $('bar').addEventListener('click',()=>setTimeout(shut,0));addEventListener('pointerdown',e=>{if(!e.target.closest('#bar,#menu'))shut()});addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 
 // side panel: one button folds it to its title. The choice holds while you move between flats.

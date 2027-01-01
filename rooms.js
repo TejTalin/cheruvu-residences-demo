@@ -50,13 +50,18 @@ const TINT={duvet:['sofa','#fffdf8',1.16],sageb:['sofa','#b9c2ae',.82],taupe:['c
 const HS={sofa:[.95,.28,.22],sand:[.95,.28,.2],curtain:[.95,.2,.2],teal:[.95,.3,.25],rust:[.95,.3,.25],throw:[.95,.36,.25],chair:[.95,.32,.2],rug:[1,.45,.2],walnut:[1,.16,0],oak:[1,.16,0],duvet:[.95,.2,.15],sageb:[.95,.28,.22],taupe:[.95,.3,.2]};   // roughness, detail, cloth rim
 const PT={"modern_arm_chair_01_legs": "dnr", "modern_arm_chair_01_pillow": "dnr", "potted_plant_04": "dr", "tea_set_01": "dr", "round_spectacles": "dr", "round_spectacles_glass": "", "brass_pot_01": "dr", "ceramic_vase_01": "dr", "modern_wooden_cabinet": "dnr", "ceramic_vase_03": "dr", "standing_picture_frame_02_artwork": "dr", "standing_picture_frame_02": "dr", "standing_picture_frame_02_glass": "", "carved_wooden_elephant": "dr", "brass_vase_02": "dr", "wall_clock": "dr", "wall_clock_glass": "", "brass_diya_lantern": "dr", "brass_diya_lantern_glass": "", "brass_diya_lantern_flame": "", "wooden_bowl_01": "dr", "lemon": "dr", "pachira_aquatica_01_bark": "dnr", "pachira_aquatica_01_leaves": "dnr", "potted_plant_02_pot": "dnr", "potted_plant_02_leaves": "dnr", "ceiling_fan": "dnr", "planter_box_01": "dr", "wooden_cutting_board": "dr", "ganesh": "dn"};
 const hex=c=>'#'+c.getHexString();
+// one quiet palette per flat type, so each home reads as its own design
+const STY={'01':{wall:'#efe7da',floor:'#f2ece2',wood:'#f3e2c8',oak:1},'02':{wall:'#e9e8e3',floor:'#eeeae4'},'03':{wall:'#eee3d4',floor:'#f1e9dc'}};
 // add extra models to the flat's group g. push lightmapped materials to X.mats (day/night) and shiny ones to X.refl (room reflection)
 export async function addRoom(f,g,X){
- if(f!=='04')return; const nm=nightMaps(f), mine=[], N={}, S1=new Set();
- const ns=lmap(X,nm.shell),L2=['whero','whero2'];
+ if(f==='core')return; const own=f==='04',nm=nightMaps(f), mine=[], N={}, S1=new Set();
+ const ns=own?lmap(X,nm.shell):null,L2=own?['whero','whero2']:['whero'];
  // shell and old furniture: swap flat paint for real plaster, add evening light to everything
  const wall=PAL.wallin[0].slice(1);
- g.traverse(o=>{if(!o.isMesh||S1.has(o.material))return;const m=o.material;if(m.userData.lit){S1.add(m);if(m.isMeshBasicMaterial&&!m.map){const h=m.color.getHexString();if(h===wall)m.color.set('#ebe6dc');else if(/ceil|plaster/.test(m.userData.k))m.color.set('#eeebe4')}return}if(!m.lightMap)return;const k=m.userData.k,sh=1,n=ns;
+ if(!own){const sw=new Map(),pal=STY[f]||{};g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(sw.has(m)){o.material=sw.get(m);return}if(!m.lightMap||S1.has(m))return;const k=m.userData.k,w=k==='wallin',c=/^(ceil|plaster|plaster2)$/.test(k||'');
+   if(m.isMeshBasicMaterial&&(w||c)){const q=new T.MeshStandardMaterial({color:w?(pal.wall||m.color):'#eeebe4',roughness:w?.88:.92,lightMap:m.lightMap,envMapIntensity:w?.35:.15,side:m.side});q.userData.k=k;if(w){q.normalMap=tx(X,H+'wall_n.jpg');q.normalScale.set(.55,.55)}patch(q,X,{det:w?.5:0});const i=X.mats.indexOf(m);i>=0?X.mats.splice(i,1,q):X.mats.push(q);X.refl.push(q);sw.set(m,q);S1.add(q);o.material=q;return}
+   if(m.isMeshStandardMaterial){if(k==='marble'&&pal.floor)m.color.set(pal.floor);if((k==='veneer'||k==='door'||k==='wood')&&pal.wood){m.map=tx(X,H+(pal.oak?'oak':'walnut')+'_d.jpg',1);m.color.set(pal.wood);m.normalMap=tx(X,H+'walnut_n.jpg');m.envMapIntensity=.55}patch(m,X,{slab:k==='marble',det:k==='door'||k==='veneer'?.5:0})}S1.add(m)})}
+ else g.traverse(o=>{if(!o.isMesh||S1.has(o.material))return;const m=o.material;if(m.userData.lit){S1.add(m);if(m.isMeshBasicMaterial&&!m.map){const h=m.color.getHexString();if(h===wall)m.color.set('#ebe6dc');else if(/ceil|plaster/.test(m.userData.k))m.color.set('#eeebe4')}return}if(!m.lightMap)return;const k=m.userData.k,sh=1,n=ns;
   if(m.isMeshBasicMaterial&&(m.color.getHexString()===wall||sh)){const w=m.color.getHexString()===wall,q=new T.MeshStandardMaterial({color:w?'#ebe6dc':m.color,map:m.map,roughness:w?.88:.92,lightMap:m.lightMap,envMapIntensity:w?.35:.15,side:m.side});if(w){q.normalMap=tx(X,H+'wall_n.jpg');q.normalScale.set(.55,.55)}else q.color.set('#eeebe4');patch(q,X,{n,det:w?.5:0});o.material=q;X.refl.push(q);mine.push(q);const i=X.mats.indexOf(m);i>=0&&X.mats.splice(i,1);S1.add(q);return}
   patch(m,X,{n,slab:k==='marble',det:k==='door'||k==='veneer'?.5:0});mine.push(m);S1.add(m);const i=X.mats.indexOf(m);i>=0&&X.mats.splice(i,1)});
   const mk=(n,src,lit)=>{const key=n;if(N[key])return N[key];const p=n.slice(2),o={color:'#fff',metalness:0,roughness:.8,envMapIntensity:.7};let m,x={};
@@ -69,7 +74,7 @@ export async function addRoom(f,g,X){
   N[key]=m;mine.push(m);return m};
  const glow=[],piv=new T.Group();let rot=null;
  for(const file of L2){
- const j=await fetch('model/'+file+'_04.json').then(r=>{if(!r.ok)throw Error(file);return r.json()}).catch(e=>{if(file==='whero')throw e;return null});if(!j)continue;
+ const j=await fetch('model/'+file+'_'+f+'.json').then(r=>{if(!r.ok)throw Error(file);return r.json()}).catch(e=>{if(own&&file==='whero')throw e;return null});if(!j)continue;
  const R=(await X.GL.parseAsync(await X.unpack(j.data),'')).scene;
  R.updateMatrixWorld(true);R.traverse(o=>{if(!o.isMesh)return;o.userData.tier=+(o.material.name.match(/\.9([012])$/)?.[1]??0);const n=o.material.name.replace(/\.\d+$/,'');o.castShadow=o.receiveShadow=false;
   if(n==='H_shade'||n==='H_globe'){const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{c:{value:new T.Color()},n:NIGHT},vertexShader:SHEER.vertexShader,fragmentShader:LAMPF});m.userData.d=new T.Color(n==='H_shade'?'#cfc2aa':'#cbc5ba');m.userData.e=new T.Color(n==='H_shade'?'#ffdcae':'#fff0d8').multiplyScalar(n==='H_shade'?1.05:1.5);glow.push(m);o.material=m;return}

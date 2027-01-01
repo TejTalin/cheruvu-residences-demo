@@ -55,3 +55,16 @@ body.touring #zoom,body.touring #scale,body.touring #menu,body.touring #go{displ
 @media(min-width:701px) and (max-width:900px) and (min-height:561px){#clock input{display:none!important}#clock #tl{width:auto;padding:0 12px 0 2px}#brand h1{font-size:25px}}
 @media(max-width:700px){#panel{top:auto;max-height:38%}#tools{top:68px}#menu{padding:0 13px;gap:8px;font-size:14.5px}#go{left:106px;padding:0 12px;font-size:14.5px}#ask{padding:0 12px;font-size:14.5px}}
 @media(max-height:560px) and (min-width:561px){#panel{top:62px;max-height:calc(100% - 148px)}#tools{top:8px}}
+
+/* buyer tools */
+.facts em,.cmpt em{font-style:normal;font-size:11.5px;padding:1px 6px;border-radius:5px;background:rgba(217,165,102,.2);color:#f0cf9f;margin-left:4px}.facts a{color:#f0cf9f}
+.sun{list-style:none;margin:10px 0 4px;padding:0}.sun li{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.09)}.sun li div{display:flex;justify-content:space-between;gap:10px}.sun li b{font-weight:600}.sun li span{opacity:.85}.sun i{display:block;position:relative;height:7px;margin:7px 0 4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.sun u{position:absolute;top:0;bottom:0;background:#f2c878;text-decoration:none}.sun u.pm{background:#e08a4a}.sun small{opacity:.75}
+.two{display:flex;gap:12px}.two>*{flex:1;min-width:0}.two select{width:100%;min-height:44px;font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:0 10px}.two select option{color:#222}
+.fitmsg{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07)}.fitmsg.ok{background:rgba(47,174,132,.28)}.fitmsg.no{background:rgba(216,73,47,.3)}
+.cmpt td.df{font-weight:600}.tabs{flex-wrap:wrap}
+.fstep{display:inline-flex;align-items:center;gap:4px;margin:10px 10px 0 0;border:1px solid rgba(255,255,255,.18);border-radius:99px;vertical-align:top}.fstep button{width:44px;height:42px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}.fstep button:disabled{opacity:.3}.fstep span{min-width:62px;text-align:center}
+#look.min .fstep{margin-top:8px}
+body.sales #panel,body.sales #look,body.sales #bar,body.sales #clock,body.sales #tools,body.sales #zoom,body.sales #go,body.sales #menu,body.sales #ask{zoom:1.18}
+#panel .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}#panel .tabs button{min-height:40px;white-space:nowrap}
+.two .f{display:block}.two .f input,.two .f select{display:block;width:100%;margin-top:4px}.facts a{display:inline-block;padding:13px 0;margin:-13px 0}
+@media(max-width:700px){#look.min .fstep{display:none}}
