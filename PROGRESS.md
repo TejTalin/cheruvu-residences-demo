@@ -7,13 +7,25 @@ Site part: `photo.js` (photo view overlay), `photo/photo.json` (viewpoints), `ph
 | Step | State |
 |---|---|
 | 904 living, first still and panorama in the site | 14:30, shown to Tej |
-| 904 living, second pass | in progress |
+| All four flats of floor 9 modelled and furnished | built 15:42, every room test-rendered small; faults found are fixed in the scripts |
+| 904 final pictures, room by room | running since 16:37 (`job2.sh 904`) |
+| 901, 902, 903 final pictures | next (`job2.sh 901` and so on) |
+| City outside | replaced 16:36: own houses with slabs, balconies, tanks, AC units |
+| Tower on its site in Blender (`scripts/tower.py`) | first views only, needs garden, people, cars |
+| Other floors, exterior and life, live view re-bake, defect hunt, report | not started |
+
+How to resume after a stop: `bash /Users/Talin/Projects/cheruvu-blend/job2.sh 904` skips every finished face and still, publishes each room into `photo/`, and can be rerun any time. One render at a time (`scripts/rb` holds a lock): two at once run out of graphics memory on this 8 GB Mac.
+
+Schemes: 901 pale oak, terracotta and deep teal. 902 honey ash, warm grey, sage and black lines. 903 teak, maroon, navy, bottle green and brass. 904 walnut, ivory marble, rust and mustard.
 
 Decisions
 - Sun: 14 January, 8:10 AM, azimuth 119.8, elevation 16.9 (true for Hyderabad). The sky is a physical sky model set to the same sun, not a downloaded sky picture.
-- Ivory marble and the rug, painting and ikat patterns are made by code for this project; fabrics, leather and walnut use Poly Haven scans.
-- First panorama is 1024 px a face. Timing on this Mac (M2, 8 GB): about 35 s a face at 1024 px and 20 samples.
-- The three bedroom doors off the living room are shown closed until those rooms are built.
+- Ivory marble and the rug, painting and ikat patterns are made by code for this project; fabrics, leather and wood use Poly Haven scans.
+- Rooms are rendered with empty windows; the view is a separate cube picture per flat and floor (`photo/sky/<flat>_<floor>`). One set of room pictures can then serve every floor. Cost: in the 360 view the glass itself shows no reflections; the stills keep them.
+- Resolution is below the brief for now: 2048 px faces for living, dining, kitchen, master, sit-out and balcony, 1024 px elsewhere, stills 2560 x 1440. The brief asks for 4096 and 7680 x 4320. This Mac has 8 GB of memory and starts swapping at 2048.
+- Master bed in 904 stays under the window, as the plan draws it.
+- Window view in stills is pulled down about 1.2 stops, as in an exposure-blended property photograph.
+- Lamps are soft spot and area lights, not IES files yet.
 
 Older log follows.
 

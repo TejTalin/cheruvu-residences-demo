@@ -1,1 +1,1 @@
-{"04":[{"id":"living","f":"04","fl":9,"no":"904","n":"Living room","t":"8:10 on a January morning","p":[13.9,1.45,-9.35],"h":-20,"d":"photo/904/living","l":[512,1024],"s":"photo/904/living.jpg","go":[]}]}
+{"04":[{"id":"living","f":"04","fl":9,"n":"Living room","t":"8:10 on a January morning","p":[13.9,1.45,-9.35],"h":-20,"y":-34,"d":"photo/904/living","l":[512,1024],"go":["dining","lobby","master","bed2","bed3"],"s":"photo/904/living.jpg"}],"sky":{"01":[],"02":[],"03":[],"04":[9]}}
