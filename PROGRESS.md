@@ -19,7 +19,7 @@ See also `DESIGN.md` (one-page direction), `ASSETS.md` (licence log). Bakes, tes
 | 9 | Facade windows like stickers | Improved. Still simple from very close |
 | 10, 15 | Grey blocks and dark far city | Fixed. A random block city in `reel.js` drew them. Distant buildings are still simple shapes |
 | 11, 12 | Tree in the court, raised parking marks | Fixed |
-| 13 | Cars overlap, crude vehicles | New autos, scooters, buses and car glass. Overlap mostly fixed: 10 pairs in 100 samples |
+| 13 | Cars overlap, crude vehicles | New autos, scooters, buses and car glass. Overlap mostly fixed: 13 pairs in 100 samples, all at junctions |
 | 14 | Lake edge | Reeds, lily pads, stones, egrets and boats added |
 | 16 | Bare plots | Patchy grass added, still plain |
 | 17, 18 | Kitchen, pooja and Bedroom 2 buttons | Fixed. All 39 room buttons walk to the right room |
@@ -47,6 +47,7 @@ See also `DESIGN.md` (one-page direction), `ASSETS.md` (licence log). Bakes, tes
 - Shared corridor: its floor was covered by an outdoor-lit copy (blue by day, split colours at night). Now ivory marble, old planters gone, 904 entrance lit in the evening.
 - 904 staff room and its toilet were black in the evening and blank white by day. Lit.
 - Holes in 904's cushions, sofas and bedding closed; smudges on 904's wardrobes evened out.
+- Sideways phone: the floor stepper touched the Rooms button. Lined up.
 - Indoors, scenery outside the view is no longer drawn. Phone mode: 904 from 1.95 to 1.39 million triangles in all; the flats alone are 343,000 (904), 122,000, 114,000 and 118,000.
 - Pooja arrivals faced away from the mandir; 903 bathroom arrival faced a wall.
 
@@ -57,12 +58,14 @@ Sun, facing, view from this floor, compare, share, furniture fit, sales-office m
 | Sweep | Checked | Failed |
 |---|---|---|
 | Floor 9, each type: living, master, kitchen x 6 times x 5 weathers x 3 furnishings | 1,080 | 0 |
-| Exterior: 16 viewpoints x 6 times x 5 weathers | 480 | 0 (before the new vehicles and tree fix) |
-| All 56 flats, every room, afternoon, clear, furnished | 1,120 | 12 flagged dark: Dress 1 in 903-type flats. Looked at three floors: readable, dark wardrobe wood |
+| Exterior: 16 viewpoints x 6 times x 5 weathers | 480 | 0 |
+| All 56 flats, every room, afternoon, clear, furnished | 1,120 | 13 flagged dark: Dress 1 in 903-type flats. Looked at it on floor 9 in the final pictures and on other floors earlier: readable, dark wardrobe wood |
 | Room buttons, floor 9 | 39 | 0 |
 | Layout at 8 sizes x 6 views | 48 | 0 |
 | Every flat x every room x every time x weather x furnishing x screen | Not checked | |
 | Real phone | Not checked | |
+
+Final retest, 1 January 2027, 8:50 to 9:06 AM: all rows above were run again on the final rooms and models. After the last change (one line of button spacing) the layout, room buttons, buyer tools, owner view and console checks were run once more. Also: every room reachable on foot in all four types, 11 of 11 buyer-tool checks, owner view opens and closes and is hidden by `?owner=0`, no console errors, and 178 new pictures (every room, day and evening, plus outside) looked at. The `play`, `street` and `lobby` picture cameras sit inside trees or the building, so they prove nothing.
 
 These sweeps measure the picture for black, burnt or flat areas. They do not replace looking.
 
