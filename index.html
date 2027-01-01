@@ -127,7 +127,7 @@ dialog h2:focus{outline:none}dialog .scroll:focus-visible{outline:1px solid var(
 #load{inset:auto;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(20,27,32,.72);color:#fff;padding:10px 14px!important;border-radius:99px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(10px)}
 #load h1{display:none}#load p{margin:0;font-size:14px;max-width:none}#prog{width:110px}
 @media(max-width:760px){#bar{width:calc(100% - 10px);padding:4px;gap:2px}#bar button{flex:1 1 0;min-height:48px;padding:0 3px;font-size:13px;line-height:1.15}}
-</style></head><body>
+</style><link rel="stylesheet" href="ui.css"></head><body>
 <div id="grade" aria-hidden="true"></div><canvas id="gl" tabindex="0" aria-label="3D model of the tower. Drag to turn, scroll or pinch to zoom."></canvas>
 <header id="brand"><h1>Cheruvu Residences</h1><p id="sub">56 lake-side homes, Tellapur</p></header>
 <nav id="floors" class="card" aria-label="Choose a floor"><span>Floor</span><select id="fsel" aria-label="Choose a floor"></select></nav>
@@ -148,4 +148,5 @@ dialog h2:focus{outline:none}dialog .scroll:focus-visible{outline:1px solid var(
 <div id="load"><p id="lp">Loading tower</p><div id="prog"><i></i></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/OrbitControls.js","three/addons/loaders/GLTFLoader.js":"./vendor/GLTFLoader.js"}}</script>
 <script type="module" src="app.js"></script>
+<script type="module" src="ui.js"></script>
 </body></html>
