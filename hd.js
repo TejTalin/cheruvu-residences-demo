@@ -48,7 +48,7 @@ export function addHD({S,M,TM,uN,phone,sun,hemi,R}){
   // scale with night amount each frame via a cheap rAF-free hook: piggyback on uN object
   let last=-1;
   const tick=()=>{const n=Math.min(1,(uN.value||0)/1.9);
-    if(Math.abs(n-last)>.01){last=n;practicals.forEach((L,i)=>L.intensity=n*[260,220,90,55][i])}
+    if(Math.abs(n-last)>.01){last=n;practicals.forEach((L,i)=>L.intensity=n*[260,220,0,9][i])}
     requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
 

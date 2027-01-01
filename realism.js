@@ -58,9 +58,11 @@ export function addRealism({S,M,TM,GL,uN,uT,phone,trees,redraw}){
   const hideCode=`{bool inFlat=vPerfectW.x>uHide.x&&vPerfectW.x<uHide.y&&vPerfectW.z>uHide.z&&vPerfectW.z<uHide.w&&vPerfectW.y>uHideY.x&&vPerfectW.y<uHideY.y;bool keep=false;for(int i=0;i<4;i++){vec4 k=uKeep[i];if(k.y>k.x&&vPerfectW.x>k.x&&vPerfectW.x<k.y&&vPerfectW.z>k.z&&vPerfectW.z<k.w)keep=true;}if(inFlat&&!keep)discard;}`;
   const mats=new Set([...Object.values(M||{}),...Object.values(TM||{})].filter(m=>m&&m.isMeshStandardMaterial));
   for(const m of mats){
-    wrap(m,'perfectHide',{uHide,uHideY,uKeep},s=>{
+    wrap(m,'perfectHide'+([M.leaf,M.pot,M.leather,TM?.leaf,TM?.pot,TM?.leather].includes(m)?'P':''),{uHide,uHideY,uKeep},s=>{
+      // the old outside plants and box chairs never stay on a balcony you are standing on
+      const plant=[M.leaf,M.pot,M.leather,TM?.leaf,TM?.pot,TM?.leather].includes(m);
       s.fragmentShader=s.fragmentShader
-        .replace('#include <map_fragment>','#include <map_fragment>\n'+hideCode)
+        .replace('#include <map_fragment>','#include <map_fragment>\n'+(plant?hideCode.replace('&&!keep',''):hideCode))
         .replace('void main() {','uniform vec4 uHide;uniform vec2 uHideY;uniform vec4 uKeep[4];\nvoid main() {');
     });
   }

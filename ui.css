@@ -68,3 +68,4 @@ body.sales #panel,body.sales #look,body.sales #bar,body.sales #clock,body.sales 
 #panel .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}#panel .tabs button{min-height:40px;white-space:nowrap}
 .two .f{display:block}.two .f input,.two .f select{display:block;width:100%;margin-top:4px}.facts a{display:inline-block;padding:13px 0;margin:-13px 0}
 @media(max-width:700px){#look.min .fstep{display:none}}
+#wx{min-height:42px;font:600 14px/1 inherit;font-family:inherit;color:inherit;background:transparent;border:0;border-radius:10px;padding:0 6px;cursor:pointer}#wx option{color:#1c2422}#bar #wx{min-height:48px;padding:0 12px;font-size:16px;font-weight:400;background:rgba(255,255,255,.06)}

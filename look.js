@@ -1,22 +1,24 @@
 // Camera, light, reflections and grading. Owned by the lighting work stream.
 import * as T from 'three';
+// weather now: o cloud cover, h haze. wx.js writes the same object.
+export const WN={o:0,h:1};
 // slider t, zenith, horizon (sun side), sun glow, night amount, sun strength, sun colour, sky fill
 export const KEY=[[0,'#5f7fa8','#f0c096','#ff9a55',.3,1.7,'#ffae74',.40],[.14,'#4579b4','#dcdcd0','#ffcf96',.04,3.4,'#ffd9ab',.42],[.45,'#2f6cb0','#cbd9df','#ffe6bd',0,4.1,'#fff0da',.42],[.70,'#2b6cab','#d8d6c8','#ffd29a',0,4.2,'#ffe0b6',.40],[.80,'#2c68a2','#ecc79c','#ffae66',.12,4.0,'#ffca92',.40],[.87,'#274f7e','#f6a15e','#ff7434',.52,2.7,'#ffab6e',.44],[.93,'#18365e','#9a7d84','#e06a3e',.92,.42,'#94a8d6',.88],[1,'#0a1430','#22304c','#1c2740',1,.40,'#8ea8e0',.46]];
 
 const pl=(x=0,y=0,z=0,w=0)=>({x,y,z,w}), MW=1024, MH=536;
-export const HZ={h:pl(),a:pl(),s:pl(0,1,0),p:pl(150,2900,.001,.055),l:pl(),map:new T.DataTexture(new Uint8Array(MW*MH*4),MW,MH),w:MW,h2:MH,
+export const HZ={h:pl(),a:pl(),s:pl(0,1,0),p:pl(150,2900,.001,.055),l:pl(),wx:pl(),map:new T.DataTexture(new Uint8Array(MW*MH*4),MW,MH),w:MW,h2:MH,
  px:(x,z)=>[(x/1.4236+768)/1519*MW,(z/1.4236+392)/793*MH],
  // one light: position, colour, height of the source, strength
  add(x,z,c,h=8,k=1,rad=0){const[u,v]=HZ.px(x,z),m=2.112,R=Math.ceil((h*3.2+rad)/m),d=HZ.f;for(let j=Math.max(0,Math.floor(v-R));j<=Math.min(MH-1,v+R);j++)for(let i=Math.max(0,Math.floor(u-R));i<=Math.min(MW-1,u+R);i++){const q=Math.max(0,Math.hypot((i+.5-u)*m,(j+.5-v)*m)-rad)/h,e=k*Math.pow(1+q*q,-1.7)*(1-Math.min(1,q/3.2)**2),o=(j*MW+i)*3;d[o]+=c[0]*e;d[o+1]+=c[1]*e;d[o+2]+=c[2]*e}},
  f:new Float32Array(MW*MH*3),bake(){const d=HZ.map.image.data;for(let i=0;i<MW*MH;i++)for(let k=0;k<3;k++)d[i*4+k]=Math.min(255,Math.sqrt(HZ.f[i*3+k]/2.2)*255);HZ.map.needsUpdate=true}};
 {const m=HZ.map;m.minFilter=m.magFilter=T.LinearFilter;m.generateMipmaps=false;m.clone=()=>m;m.needsUpdate=true;
  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=MW;c.height=MH;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,MW,MH);const p=x.getImageData(0,0,MW,MH).data,d=m.image.data;for(let i=0;i<MW*MH;i++)d[i*4+3]=p[i*4];m.needsUpdate=true};im.src='tex/x/site.jpg';
- const C=T.ShaderChunk, u={hzH:{value:HZ.h},hzA:{value:HZ.a},hzS:{value:HZ.s},hzP:{value:HZ.p},hzL:{value:HZ.l},hzM:{value:m}};
+ const C=T.ShaderChunk, u={hzH:{value:HZ.h},hzA:{value:HZ.a},hzS:{value:HZ.s},hzP:{value:HZ.p},hzL:{value:HZ.l},hzM:{value:m},hzW:{value:HZ.wx}};
  for(const k in T.ShaderLib)if(T.ShaderLib[k].uniforms?.fogColor)Object.assign(T.ShaderLib[k].uniforms,u);
  C.fog_pars_vertex='#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vHW;\n#endif';
  C.fog_vertex='#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vHW=cameraPosition+mvPosition.xyz*mat3(viewMatrix);\n#endif';
  C.fog_pars_fragment=`#ifdef USE_FOG
-uniform vec3 fogColor;uniform float fogNear,fogFar;varying float vFogDepth;varying vec3 vHW;uniform vec3 hzH,hzA,hzS;uniform vec4 hzP,hzL;uniform sampler2D hzM;
+uniform vec3 fogColor;uniform float fogNear,fogFar;varying float vFogDepth;varying vec3 vHW;uniform vec3 hzH,hzA,hzS;uniform vec4 hzP,hzL,hzW;uniform sampler2D hzM;
 vec4 hzT(){return texture2D(hzM,(vHW.xz/1.4236+vec2(768.,392.))/vec2(1519.,793.));}
 vec3 hazed(vec3 c){vec3 r=vHW-cameraPosition;float D=length(r),y0=max(cameraPosition.y,0.),y1=max(vHW.y,0.),b=hzP.w,lo=min(y0,y1),hi=max(max(y0,y1),lo+.4);vec4 t=hzT();
  float base=max(D-hzP.x,0.)/hzP.y,av=(exp(-b*lo)-exp(-b*hi))/(b*(hi-lo)),pa=.82+.18*sin(vHW.x*.021+hzL.y*.05+1.7*sin(vHW.z*.013))*sin(vHW.z*.017-hzL.y*.037);
@@ -24,6 +26,18 @@ vec3 hazed(vec3 c){vec3 r=vHW-cameraPosition;float D=length(r),y0=max(cameraPosi
  vec3 f=mix(hzA,hzH,s*s),lc=f*hzL.z+t.rgb*t.rgb*vec3(.55,.42,.30)*hzL.x*.10;float A=1.-exp(-base),B=1.-exp(-min(low,1.6));
  c=mix(c,lc,B);return mix(c,f,min(A,.965));}
 #endif`;
+ // rain on open ground: darker, smoother, with standing water and rings where drops land
+ C.normal_fragment_maps+=`
+#if defined(STANDARD)&&defined(USE_FOG)&&!defined(USE_LIGHTMAP)&&!defined(HZ_LEAF)
+if(hzW.x>.01&&(vHW.y<3.&&!(abs(vHW.x)<25.&&abs(vHW.z)<20.)||vHW.y>47.9)){float up=(vec4(nonPerturbedNormal,0.)*viewMatrix).y;if(up>.7){
+ float gn=smoothstep(.0,.035,diffuseColor.g-diffuseColor.r);vec2 g=vHW.xz;
+ float pd=smoothstep(.12,.34,sin(g.x*.33+1.3*sin(g.y*.21))*sin(g.y*.29+1.1*sin(g.x*.17))+.3*sin(g.x*1.3+g.y*.7)*sin(g.y*1.1))*(1.-gn)*hzW.x;
+ diffuseColor.rgb*=1.-hzW.x*(.40-.12*gn)-.14*pd;roughnessFactor=mix(roughnessFactor,mix(.38,.05,pd),hzW.x*(1.-gn));
+ vec3 wn=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;normal=normalize(mix(normal,wn,max(pd,.45*hzW.x*(1.-gn))));
+ float dd=length(vHW-cameraPosition);if(hzW.y>.01&&dd<38.&&gn<.5){vec2 rp=vec2(0.);for(int k=0;k<2;k++){vec2 q=g*(2.1+.9*float(k))+float(k)*3.7,c=floor(q),f=fract(q)-.5;float h0=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5),t=fract(hzW.z*1.15+h0),e=length(f-(vec2(h0,fract(h0*17.3))-.5)*.4);rp+=normalize(f+1e-4)*sin((e-t*.42)*46.)*smoothstep(.09,0.,abs(e-t*.42))*(1.-t);}
+ normal=normalize(normal+(viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz*.16*(1.-smoothstep(18.,38.,dd)));}}}
+#endif
+`;
  C.fog_fragment='';
  C.opaque_fragment+='\n#ifdef USE_FOG\ngl_FragColor.rgb=hazed(gl_FragColor.rgb);\n#endif\n'; // before tone mapping, so phone and desktop match
  C.lights_fragment_end+=`
@@ -37,24 +51,25 @@ if(hzL.x>.001&&vHW.y<11.){vec3 hl=hzT().rgb;hl*=hl;float ny=(vec4(normal,0.)*vie
  reflectedLight.directDiffuse+=hl*hf*hzL.x*2.2*BRDF_Lambert(material.diffuseColor);}
 #endif
 `}
-const SKY=`varying vec3 d;uniform vec3 zen,hor,glow,sd,anti;uniform float n,lo,g,lt,tm;
+const SKY=`varying vec3 d;uniform vec3 zen,hor,glow,sd,anti;uniform float n,lo,g,lt,tm,ov;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*v(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
 void main(){vec3 q=normalize(d);float y=max(q.y,0.),m=max(dot(q,sd),0.),s=.5+.5*dot(normalize(q.xz+1e-5),normalize(sd.xz+1e-5));
 vec3 hz=mix(anti,hor,s*s);float k=1.-exp(-y*mix(6.4,6.,lo));vec3 c=mix(hz,zen,k);
 c+=vec3(.30,.17,.09)*lt*exp(-y*13.);
-c+=glow*(pow(m,5.)*.16+pow(m,36.)*.30+pow(m,420.)*1.3+pow(m,3000.)*3.)*(1.-.75*n);
+c+=glow*(pow(m,5.)*.16+pow(m,36.)*.30+pow(m,420.)*1.3+pow(m,3000.)*3.)*(1.-.75*n)*(1.-ov);
 if(q.y>.015){vec2 p=q.xz/(q.y+.16)+vec2(tm*.014,tm*.004);vec2 w=vec2(fb(p*.7),fb(p*.7+4.));float f=fb(p*vec2(1.15,.75)+w*1.3+2.),a=smoothstep(.50,.80,f)*smoothstep(.015,.22,q.y);
  vec3 cl=mix(hz*1.05+.10*(1.-n),mix(vec3(1.02,1.,.97),glow*1.05,lo)*(1.-.88*n),.35+.5*s);c=mix(c,cl,a*mix(.62,.5,lo)*(1.-.55*n));
  c+=vec3(.7,.78,.95)*smoothstep(.75,1.,n)*step(.9986,h(floor(q.xz/(q.y+.3)*260.)))*smoothstep(.12,.45,q.y)*(1.-a);}
-c+=mix(vec3(1.,.95,.85),glow,lo*.6)*smoothstep(.99990,.99996,m)*26.*(1.-n);
+c+=mix(vec3(1.,.95,.85),glow,lo*.6)*smoothstep(.99990,.99996,m)*26.*(1.-n)*pow(1.-ov,3.);
+if(ov>.01){vec2 p=q.xz/(y+.22)+vec2(tm*.02,tm*.006);vec2 w=vec2(fb(p*.5+1.),fb(p*.5+7.));float f=fb(p*.8+w*1.6);float L=dot(mix(hz,zen,.35),vec3(.3,.55,.15));vec3 gr=L*mix(vec3(.80,.84,.90),vec3(1.16,1.17,1.16),smoothstep(.25,.75,f));gr=mix(hz,gr,smoothstep(0.,.16,y)*.9+.1);c=mix(c,gr,ov*.97);}
 gl_FragColor=vec4(c*g,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
 const VQ='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export function makeLook({R,S,cam,phone,M,TM,U,uN,uT,sun,hemi,sky}){
- U.anti={value:new T.Color()};U.lo={value:0};U.g={value:1};U.lt={value:0};U.tm={value:0};
+ U.anti={value:new T.Color()};U.lo={value:0};U.g={value:1};U.lt={value:0};U.tm={value:0};U.ov={value:0};
  const sm=sky.material;sm.uniforms=U;sm.fragmentShader=SKY;sm.toneMapped=true;sm.needsUpdate=true;
  S.fog.near=150;S.fog.far=2900;
  S.userData.look={q:3,expo:1,pre:null};const X=S.userData.look; // q 3 full, 2 no contact shade, 1 no glow or mirror
@@ -110,8 +125,8 @@ export function makeLook({R,S,cam,phone,M,TM,U,uN,uT,sun,hemi,sky}){
    night=T.MathUtils.smoothstep(n,.3,1);lamps=T.MathUtils.smoothstep(n,.25,.9);sI=sun.intensity;hI=hemi.intensity;const sd=U.sd.value;
    if(t>.85){const k=T.MathUtils.degToRad(5.5-12*(t-.85)/.08),a=Math.atan2(sd.z,sd.x),e=Math.max(k,-.2);sd.set(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e))}
    U.lt.value=lamps*.42;const lo=U.lo.value=T.MathUtils.smoothstep(t,.68,.86)+T.MathUtils.smoothstep(.16-t,.02,.16);
-   hz.copy(U.hor.value);an.copy(U.zen.value).lerp(new T.Color('#bfc3c6').lerp(new T.Color('#c9ab9c'),T.MathUtils.smoothstep(t,.80,.88)),.55*(1-night*.72));an.lerp(hz,.75*(1-Math.min(1,lo)));U.anti.value.copy(an);
+   hz.copy(U.hor.value);an.copy(U.zen.value).lerp(new T.Color('#bfc3c6').lerp(new T.Color('#c9ab9c'),T.MathUtils.smoothstep(t,.80,.88)),.55*(1-night*.72));an.lerp(hz,.75*(1-Math.min(1,lo)));U.anti.value.copy(an);{const o=U.ov.value=WN.o;if(o){sI*=1-.96*Math.pow(o,1.3);hI*=1+1.15*o;for(const c of[hz,an]){const l=(c.r*.3+c.g*.55+c.b*.15)*(1-.14*o);c.r+=(l*.97-c.r)*o;c.g+=(l-c.g)*o;c.b+=(l*1.05-c.b)*o}U.anti.value.copy(an);U.hor.value.copy(hz)}}
    expo=T.MathUtils.lerp(1.0,1.10,lo)*(1-.04*night);
-   const am=1-T.MathUtils.smoothstep(t,.07,.17),pm=T.MathUtils.smoothstep(t,.76,.89);HZ.p.z=.00045+.0042*am+.0034*pm;HZ.p.w=1/(15+6*pm);HZ.p.y=2750-850*am-1050*pm;HZ.l.z=1+.10*am+.12*pm*(1-night*.4);HZ.l.x=4.6*T.MathUtils.smoothstep(uN.value,.25,1.6)},
+   const am=1-T.MathUtils.smoothstep(t,.07,.17),pm=T.MathUtils.smoothstep(t,.76,.89);HZ.p.z=(.00045+.0019*am+.0026*pm)*WN.h;HZ.p.w=1/(15+6*pm);HZ.p.y=(2750-500*am-800*pm)/Math.pow(WN.h,.9);HZ.l.z=1+.10*am+.12*pm*(1-night*.4);HZ.l.x=4.6*T.MathUtils.smoothstep(uN.value,.25,1.6)},
   size(w,h,pr){} // the drawing buffer is checked on every frame, so pixel-ratio steps are covered too
  }}

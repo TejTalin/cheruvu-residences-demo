@@ -150,14 +150,14 @@ export async function buildExterior(X){
   w.color.set('#2c4644');w.roughness=.06;w.metalness=0;w.envMapIntensity=1;w.transparent=true;w.normalScale.set(1,1);w.normalMap.repeat.setScalar(1);
   w.onBeforeCompile=s=>{Object.assign(s.uniforms,{uT,uN,uLk:lk,dW:{value:sitT}});
    s.fragmentShader='uniform float uT,uN;uniform vec3 uLk['+NL+'];uniform sampler2D dW;float wh(float x){return fract(sin(x*127.1)*43758.5);}vec2 wSl;\n'+s.fragmentShader
-   .replace('#include <normal_fragment_maps>',`{float D=length(vHW-cameraPosition),am=mix(.075,.020,smoothstep(20.,420.,D));vec2 g=vHW.xz;
+   .replace('#include <normal_fragment_maps>',`{float D=length(vHW-cameraPosition),am=mix(.075,.020,smoothstep(20.,420.,D))*(1.+1.6*hzW.y);vec2 g=vHW.xz;
  vec2 a=texture2D(normalMap,g*.071+vec2(uT*.008,uT*.011)).xy-.5,b=texture2D(normalMap,g.yx*.023-vec2(uT*.004,-uT*.003)).xy-.5,c=texture2D(normalMap,g*.0061+vec2(uT*.0011,0.)).xy-.5;
  float calm=smoothstep(-.12,.16,c.x+.6*c.y);wSl=(a*.9+b*1.1)*am*mix(.45,1.25,calm)*2.;normal=normalize((viewMatrix*vec4(normalize(vec3(-wSl.x,1.,-wSl.y)),0.)).xyz);}`)
    .replace('#include <opaque_fragment>',`{float wd=(texture2D(dW,(vHW.xz/1.4236+vec2(768.,392.))/vec2(1519.,793.)).g-.5)*60.;bool lake=abs(vHW.y-.06)<.05;
  vec3 V=normalize(cameraPosition-vHW),N=normalize(vec3(-wSl.x,1.,-wSl.y)),R=reflect(-V,N);R.y=abs(R.y);float F=.02+.98*pow(1.-max(dot(N,V),0.),5.);
  if(lake){
   // skyline and tree line at the far bank
-  float az=atan(R.z,R.x),e=R.y/max(length(R.xz),.01),k=az*46.,i=floor(k),h=.018+.030*wh(i)+.055*step(.86,wh(i+3.7));float sil=smoothstep(h+.012,h-.012,e);vec3 city=mix(vec3(.030,.034,.032),mix(hzA,hzH,.5)*.62,.55);
+  float az=atan(R.z,R.x),e=R.y/max(length(R.xz),.01),k=az*46.,i=floor(k),h=.014+.016*wh(i)+.012*step(.86,wh(i+3.7));float sil=smoothstep(h+.012,h-.012,e);vec3 city=mix(vec3(.030,.034,.032),mix(hzA,hzH,.5)*.62,.55);
   outgoingLight=mix(outgoingLight,outgoingLight*.22+city*F*1.1,sil);
   float col=wh(floor(az*230.)),wn=step(.78,col)*sil*smoothstep(.0,.02,e);outgoingLight+=mix(vec3(1.,.55,.24),vec3(.9,.85,.8),step(.95,col))*wn*uN*F*.55*(.4+.6*wh(floor(az*230.)+9.));
   // street lamps: facets that tip the right way make the long broken streaks

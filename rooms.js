@@ -8,7 +8,8 @@ export const NIGHT={value:0};                       // 0 day .. 1 evening, share
 const INT=6.2832*.8, H='tex/h/', cache={};
 const tx=(X,p,srgb,rep)=>cache[p]??=(()=>{const t=X.TL.load(p,()=>X.redraw&&X.redraw());t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=X.phone?4:8;t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;return t})();
 const lmap=(X,p)=>{const t=tx(X,p,1);t.flipY=false;t.channel=1;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t};
-const LMX='vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );', LMN='vec4 lightMapTexel = mix(texture2D( lightMap, vLightMapUv ),texture2D( lmN, vLightMapUv ),uNt);';
+const EV='vec4 evL(vec4 a){return vec4(a.rgb*1.2/(1.+1.6*max(a.r,max(a.g,a.b))),a.a);}\n'; // evening: walls under a lamp stay below white
+const LMX='vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );', LMN='vec4 lightMapTexel = mix(texture2D( lightMap, vLightMapUv ),evL(texture2D( lmN, vLightMapUv )),uNt);';
 // weave and grain catch the light even though the light itself is baked, and reflections fade where the room is dark
 const DET=`{vec3 Ld=normalize((viewMatrix*vec4(.62,.60,.18,0.)).xyz);irradiance*=clamp(1.+DK*(dot(normal,Ld)-dot(nonPerturbedNormal,Ld)),.35,1.7);}
 `, OCC=`
@@ -21,7 +22,7 @@ const SLAB=`vec2 sq=vMapUv*vec2(2.,1.),si=floor(sq),sf=sq-si;vec2 sr=fract(sin(v
 vec2 suv=vMapUv*vec2(sr.x>.5?1.:-1.,sr.y>.5?1.:-1.)+sr*7.3;vec2 gx=dFdx(vMapUv)*vec2(sr.x>.5?1.:-1.,sr.y>.5?1.:-1.),gy=dFdy(vMapUv)*vec2(sr.x>.5?1.:-1.,sr.y>.5?1.:-1.);
 vec2 jd=min(sf,1.-sf)*vec2(1.2,2.4);float jw=max(length(vec2(length(dFdx(vMapUv)),length(dFdy(vMapUv))))*1.7,.0009);float jn=(1.-smoothstep(0.,jw,min(jd.x,jd.y)))*min(1.,.0018/jw);
 vec4 sampledDiffuseColor=textureGrad(map,suv,gx,gy);diffuseColor*=sampledDiffuseColor;diffuseColor.rgb*=(.965+.035*sr.x)*(1.-.45*jn);`;
-const LV='attribute vec3 _day,_eve;varying vec3 vDy,vEv;\n',LF='varying vec3 vDy,vEv;vec3 litV(){vec3 a=mix(vDy*vDy,vEv*vEv,uNt);return a;}\n';
+const LV='attribute vec3 _day,_eve;varying vec3 vDy,vEv;\n',LF='varying vec3 vDy,vEv;vec3 litV(){vec3 a=mix(vDy*vDy,evL(vec4(vEv*vEv,1.)).rgb,uNt);return a;}\n';
 export function patch(m,X,o={}){                   // o: n night map, det detail strength, slab, lit vertex light
  const uN={value:o.n||null};if(o.n)m.userData.nU=uN;
  m.onBeforeCompile=s=>{
@@ -33,8 +34,8 @@ export function patch(m,X,o={}){                   // o: n night map, det detail
    f=f.replace('#include <lights_fragment_begin>',X.lf).replace('#include <lights_fragment_maps>',L);
    if(o.slab)f=f.replace('#include <map_fragment>',SLAB).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness+.35*jn+.05*(1.-sampledDiffuseColor.g);');
    if(o.cloth)f=f.replace('#include <lights_fragment_begin>','').replace('#include <opaque_fragment>','outgoingLight*=1.+'+o.cloth.toFixed(2)+'*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>');
-  }else if(o.lit)f=f.replace('reflectedLight.indirectDiffuse += vec3( 1.0 );','reflectedLight.indirectDiffuse += litV()*'+(INT/3.14159).toFixed(3)+';');else if(o.n)f=f.replace('texture2D( lightMap, vLightMapUv )','mix(texture2D( lightMap, vLightMapUv ),texture2D( lmN, vLightMapUv ),uNt)');
-  s.fragmentShader='uniform float uNt;uniform sampler2D lmN;'+(o.lit?LF:'')+'\n'+f};
+  }else if(o.lit)f=f.replace('reflectedLight.indirectDiffuse += vec3( 1.0 );','reflectedLight.indirectDiffuse += litV()*'+(INT/3.14159).toFixed(3)+';');else if(o.n)f=f.replace('texture2D( lightMap, vLightMapUv )','mix(texture2D( lightMap, vLightMapUv ),evL(texture2D( lmN, vLightMapUv )),uNt)');
+  s.fragmentShader=EV+'uniform float uNt;uniform sampler2D lmN;'+(o.lit?LF:'')+'\n'+f};
  m.customProgramCacheKey=()=>'room'+[!!o.n,o.det||0,!!o.slab,!!o.lit,o.cloth||0].join();
  m.needsUpdate=true;return m}
 // adjust one baked-light material: m = MeshStandardMaterial already carrying lightMap, k = surface name, f = flat ('04','02','03','01','core')
@@ -55,7 +56,7 @@ const STY={'01':{wall:'#efe7da',floor:'#f2ece2',wood:'#f3e2c8',oak:1},'02':{wall
 // add extra models to the flat's group g. push lightmapped materials to X.mats (day/night) and shiny ones to X.refl (room reflection)
 export async function addRoom(f,g,X){
  if(f==='core')return; const own=f==='04',nm=nightMaps(f), mine=[], N={}, S1=new Set();
- const ns=own?lmap(X,nm.shell):null,L2=own?['whero','whero2']:['whero'];
+ const ns=own?lmap(X,nm.shell):null,L2=own?['whero','whero2','whero3']:['whero'];
  // shell and old furniture: swap flat paint for real plaster, add evening light to everything
  const wall=PAL.wallin[0].slice(1);
  if(!own){const sw=new Map(),pal=STY[f]||{};g.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(sw.has(m)){o.material=sw.get(m);return}if(!m.lightMap||S1.has(m))return;const k=m.userData.k,w=k==='wallin',c=/^(ceil|plaster|plaster2)$/.test(k||'');
@@ -76,7 +77,7 @@ export async function addRoom(f,g,X){
  for(const file of L2){
  const j=await fetch('model/'+file+'_'+f+'.json').then(r=>{if(!r.ok)throw Error(file);return r.json()}).catch(e=>{if(own&&file==='whero')throw e;return null});if(!j)continue;
  const R=(await X.GL.parseAsync(await X.unpack(j.data),'')).scene;
- R.updateMatrixWorld(true);R.traverse(o=>{if(!o.isMesh)return;o.userData.tier=+(o.material.name.match(/\.9([012])$/)?.[1]??0);const n=o.material.name.replace(/\.\d+$/,'');o.castShadow=o.receiveShadow=false;
+ R.updateMatrixWorld(true);R.traverse(o=>{if(!o.isMesh)return;o.userData.tier=/ceiling_fan/.test(o.material.name)?0:+(o.material.name.match(/\.9([012])$/)?.[1]??0);const n=o.material.name.replace(/\.\d+$/,'');o.castShadow=o.receiveShadow=false;
   if(n==='H_shade'||n==='H_globe'){const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{c:{value:new T.Color()},n:NIGHT},vertexShader:SHEER.vertexShader,fragmentShader:LAMPF});m.userData.d=new T.Color(n==='H_shade'?'#cfc2aa':'#cbc5ba');m.userData.e=new T.Color(n==='H_shade'?'#ffdcae':'#fff0d8').multiplyScalar(n==='H_shade'?1.05:1.5);glow.push(m);o.material=m;return}
   if(n==='H_sheer'){o.material=SHEER;o.renderOrder=3;return}
   const lit=!!o.geometry.attributes._day;o.material=mk(n,o.material,lit);if(lit&&/fan/i.test(o.name+n))rot=o;if(o.material.transparent)o.renderOrder=3});

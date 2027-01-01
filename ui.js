@@ -9,6 +9,10 @@ const own=el('button','mO','Owner view',$('bar'));own.className='mo';own.onclick
 const sal=el('button','mS','Sales-office screen',$('bar'));sal.setAttribute('aria-pressed',new URLSearchParams(location.search).has('sales'));sal.onclick=()=>{const v=!document.body.classList.contains('sales');demo.sales(v);sal.setAttribute('aria-pressed',v)};sal.className='mo';
 $('bar').addEventListener('click',()=>setTimeout(shut,0));addEventListener('pointerdown',e=>{if(!e.target.closest('#bar,#menu'))shut()});addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 
+// weather: beside the clock on wide screens, in the menu on small ones
+const wx=document.createElement('select');wx.id='wx';wx.setAttribute('aria-label','Weather');wx.innerHTML=[['clear','Clear sky'],['hazy','Hazy'],['cloudy','Cloudy'],['rain','Monsoon rain'],['after','After rain']].map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');wx.onchange=()=>demo.weather(wx.value);wx.onclick=e=>e.stopPropagation();
+const wp=()=>small.matches?$('bar').append(wx):$('clock').prepend(wx);small.addEventListener('change',wp);wp();
+
 // side panel: one button folds it to its title. The choice holds while you move between flats.
 let folded=phone.matches&&false;const P=$('panel');
 const fold=()=>{P.classList.toggle('min',folded);const b=P.querySelector('.pt');if(b){b.textContent=folded?'Show':'Hide';b.setAttribute('aria-expanded',!folded)}};
