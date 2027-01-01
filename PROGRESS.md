@@ -8,9 +8,9 @@ Site part: `photo.js` (photo view overlay), `photo/photo.json` (viewpoints), `ph
 |---|---|
 | 904 living, first still and panorama in the site | 14:30, shown to Tej |
 | All four flats of floor 9 modelled and furnished | built 15:42, every room test-rendered small; faults found are fixed in the scripts |
-| 904 final pictures, room by room | running since 16:37 (`job2.sh 904`) |
+| 904 final pictures, room by room | running since 16:51 (`job2.sh 904`): 360 views first, then stills |
 | 901, 902, 903 final pictures | next (`job2.sh 901` and so on) |
-| City outside | replaced 16:36: own houses with slabs, balconies, tanks, AC units |
+| City outside | replaced 16:53: own houses with slabs, balconies, tanks, AC units; traffic keeping left, autos, scooters with riders, people on footpaths and the lake walk (`scripts/ext.py`, `vehicles.py`, `people.py`) |
 | Tower on its site in Blender (`scripts/tower.py`) | first views only, needs garden, people, cars |
 | Other floors, exterior and life, live view re-bake, defect hunt, report | not started |
 
