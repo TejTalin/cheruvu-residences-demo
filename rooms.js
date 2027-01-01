@@ -3,7 +3,7 @@ import * as T from 'three';
 import {PAL} from './app.js';
 // evening light maps, same UVs as the day set. The lighting stream can blend them; rooms.js already does so for flat 04 (see NIGHT)
 export const VL=new Set(['04']);                    // flats whose furniture carries its light in the mesh (day and evening), not in a picture
-export function nightMaps(f){return VL.has(f)?{shell:'tex/wshell_'+f+'_n.jpg'}:null}
+export function nightMaps(f){return VL.has(f)?{shell:'tex/wshell_'+f+'_n.jpg'}:{wshell:1,wfurn:1}}
 export const NIGHT={value:0};                       // 0 day .. 1 evening, shared by every material of the hero room
 const INT=6.2832*.8, H='tex/h/', cache={};
 const tx=(X,p,srgb,rep)=>cache[p]??=(()=>{const t=X.TL.load(p,()=>X.redraw&&X.redraw());t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=X.phone?4:8;t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;return t})();
@@ -23,7 +23,7 @@ vec2 jd=min(sf,1.-sf)*vec2(1.2,2.4);float jw=max(length(vec2(length(dFdx(vMapUv)
 vec4 sampledDiffuseColor=textureGrad(map,suv,gx,gy);diffuseColor*=sampledDiffuseColor;diffuseColor.rgb*=(.965+.035*sr.x)*(1.-.45*jn);`;
 const LV='attribute vec3 _day,_eve;varying vec3 vDy,vEv;\n',LF='varying vec3 vDy,vEv;vec3 litV(){vec3 a=mix(vDy*vDy,vEv*vEv,uNt);return a;}\n';
 export function patch(m,X,o={}){                   // o: n night map, det detail strength, slab, lit vertex light
- const uN={value:o.n||null};
+ const uN={value:o.n||null};if(o.n)m.userData.nU=uN;
  m.onBeforeCompile=s=>{
   s.uniforms.uNt=NIGHT;s.uniforms.lmN=uN;let f=s.fragmentShader;if(o.lit)s.vertexShader=LV+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDy=_day;vEv=_eve;');
   if(m.isMeshStandardMaterial){
@@ -71,7 +71,7 @@ export async function addRoom(f,g,X){
  for(const file of L2){
  const j=await fetch('model/'+file+'_04.json').then(r=>{if(!r.ok)throw Error(file);return r.json()}).catch(e=>{if(file==='whero')throw e;return null});if(!j)continue;
  const R=(await X.GL.parseAsync(await X.unpack(j.data),'')).scene;
- R.updateMatrixWorld(true);R.traverse(o=>{if(!o.isMesh)return;const n=o.material.name.replace(/\.\d+$/,'');o.castShadow=o.receiveShadow=false;
+ R.updateMatrixWorld(true);R.traverse(o=>{if(!o.isMesh)return;o.userData.tier=+(o.material.name.match(/\.9([012])$/)?.[1]??0);const n=o.material.name.replace(/\.\d+$/,'');o.castShadow=o.receiveShadow=false;
   if(n==='H_shade'||n==='H_globe'){const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{c:{value:new T.Color()},n:NIGHT},vertexShader:SHEER.vertexShader,fragmentShader:LAMPF});m.userData.d=new T.Color(n==='H_shade'?'#cfc2aa':'#cbc5ba');m.userData.e=new T.Color(n==='H_shade'?'#ffdcae':'#fff0d8').multiplyScalar(n==='H_shade'?1.05:1.5);glow.push(m);o.material=m;return}
   if(n==='H_sheer'){o.material=SHEER;o.renderOrder=3;return}
   const lit=!!o.geometry.attributes._day;o.material=mk(n,o.material,lit);if(lit&&/fan/i.test(o.name+n))rot=o;if(o.material.transparent)o.renderOrder=3});
