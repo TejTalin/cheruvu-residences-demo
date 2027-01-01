@@ -14,7 +14,7 @@ const FLAT='04';
 import {ownerView,seen,walked,lead,session} from './owner.js';
 const $=i=>document.getElementById(i), NF=14, Z1=4, FF=3.15, base=n=>Z1+(n-1)*FF;
 
-export const PROJECT={name:'Cheruvu Residences',whatsapp:'',phone:''};
+export const PROJECT={name:'Cheruvu Residences',whatsapp:'',phone:'',ownerView:true}; // ownerView:false, or ?owner=0 on a buyer's link, hides the builder's page
 const phone=matchMedia('(max-width:760px)').matches||/Mobi|Android|iPhone/.test(navigator.userAgent);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -45,7 +45,7 @@ const AM=[
  {n:'Two-wheelers and EV',s:'Covered bays with chargers',p:[-11.2,3.2,-20.6],c:[3,3.6,-25]},
  {n:'Children’s play',s:'Swings, slide and soft ground',p:[-18,1.6,1],c:[-31,4.6,.6]},
  {n:'Roof garden and yoga deck',s:'On the 902 and 901 wings',p:[0,base(15)+2,10],c:[-34,base(15)+24,34]}];
-const DIST=[['Lake road','75 m'],['Tellapur lake','90 m'],['Tellapur village','350 m'],['Aliens Space Station','450 m'],['Tellapur railway station','1.3 km'],['Outer Ring Road','3.3 km'],['Nallagandla','3.3 km'],['Lingampalli station','4.5 km']];
+const DIST=[['Lake road','75 m'],['Tellapur lake','90 m'],['Aliens Space Station','450 m'],['Tellapur village centre','700 m'],['Tellapur railway station','1.3 km'],['Outer Ring Road','3.3 km'],['Nallagandla','3.3 km'],['Lingampalli station','4.5 km']];
 const PL=[
  {n:'Tellapur lake',s:'about 90 m',p:[240,4,100]},{n:'Lake road',s:'about 75 m',p:[44,3,60]},
  {n:'Tellapur village',s:'about 350 m',p:[500,18,-150]},{n:'Aliens Space Station',s:'about 450 m',p:[500,92,300]},{n:'Lakeside park',s:'illustrative',p:[-6,4,70]},{n:'Shops and cafés',s:'illustrative',p:[70,14,-70]}];
@@ -105,6 +105,7 @@ const GLOW='vec3 ce=floor(vec3(vW.x/4.3+40.,(vW.y-4.)/3.15,vW.z/4.3+40.));float 
 const LAMPS='vec3 ce=floor(vec3(vW.x/4.3+40.,(vW.y-4.)/3.15,vW.z/4.3+40.));float hh=fract(sin(dot(ce,vec3(12.99,78.2,37.7)))*43758.5);hh=fract(hh+floor(uT*.035+hh*9.)*.317);totalEmissiveRadiance+=vec3(1.,.66,.3)*uN*step(.42,hh)*1.1;';
 const TM={...M,glass:lit(M.glass,CURT),wallin:lit(M.wallin,hue('wallin')+ROOM),ceil:lit(M.ceil,ROOM),curtain:lit(M.curtain,hue('curtain')+ROOM),marble:lit(M.marble,ROOM),veneer:lit(M.veneer,GLOW),linen:lit(M.linen,GLOW),rug:lit(M.rug,hue('rug')+GLOW),lamp:lit(cl('#f2e6cf',.9),LAMPS)};
 for(const k of['sofaT','teal','mustard','leather','art'])TM[k]=lit(M[k],hue(k)+GLOW);
+TM.art=lit(M.art,hue('art')+'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.45,.37),.78);'+GLOW); // framed prints seen from outside: quiet paper tones, not coloured stickers
 TM.glass.opacity=.17;TM.glass.envMapIntensity=1.65;
 TM.ceil.polygonOffset=true;TM.ceil.polygonOffsetFactor=2;TM.ceil.polygonOffsetUnits=800; // the slab above must never show through a walked room's ceiling
 for(const k of['ctxfac','ctxA','ctxB','ctxC','ctxD'])M[k]=lit(M[k],CTX);
@@ -128,12 +129,22 @@ const mname=m=>m.material.name.replace(/\.\d+$/,'');
 let trees,rooms,ext=null; const view=makeLook({R,S,cam,phone,M,TM,U,uN,uT,sun,hemi,sky});
 const tower=new T.Group(), roofG=new T.Group(), cutG=new T.Group(), inst=[]; S.add(tower,roofG,cutG); cutG.visible=false;
 const iM=new T.InstancedBufferAttribute(new Float32Array(NF*16),16);
+// balcony plants on the tower: the old spikes round each pot are dropped and broad, drooping leaves grow there instead
+const POTS=[[24.98,-10.78],[24.96,-6.8],[17.79,0],[14.46,0],[22.16,-10.82],[9.7,9.08],[9.7,11.98],[7.34,8.99],[-24.94,-9.91],[-24.94,-6.68],[-22.5,-9.97],[-24.96,10.4],[-24.95,13.96],[-14.75,20.07],[-17.91,20.07],[-22.03,10.32],[6.8,-13.89],[3.61,-11.24],[-6.05,-11.24],[-6.77,11.93]];
+const leafy=g=>{const p=g.attributes.position,ix=g.index,P=[],N=[],far=i=>POTS.every(q=>Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])>.95),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3();
+ const tri=(x,y,z)=>{n.subVectors(y,x).cross(b.clone().subVectors(z,x)).normalize();if(n.y<0)n.negate();n.y+=.6;n.normalize();for(const v of[x,y,z]){P.push(v.x,v.y,v.z);N.push(n.x,n.y,n.z)}};
+ const ct=ix?ix.count:p.count;for(let i=0;i<ct;i+=3){const t=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);if(t.every(far))tri(...t.map(k=>new T.Vector3().fromBufferAttribute(p,k)))}
+ POTS.forEach((q,pi)=>{const r=k=>{const s=Math.sin(pi*91.7+k*47.3)*43758.5;return s-Math.floor(s)};for(let l=0;l<22;l++){const an=l*2.4+r(l)*.7,t=l/21,rise=.16+.62*t*(.8+.3*r(l+30)),out=.30-.20*t+.08*r(l+60),len=.25+.10*r(l+90),w=len*(.34+.08*r(l+120)),d=new T.Vector3(Math.cos(an),0,Math.sin(an)),sd=new T.Vector3(-d.z,0,d.x),o=new T.Vector3(q[0],.38,q[1]),tip=o.clone().addScaledVector(d,out*.55).setY(.42+rise);
+  tri(o.clone().addScaledVector(sd,.006),o.clone().addScaledVector(sd,-.006),tip);
+  const at=(u,side)=>{const wd=w*Math.sin(Math.PI*Math.pow(u,.72))*side;return tip.clone().addScaledVector(d,len*u*(1-.18*u)).add(new T.Vector3(0,len*(.22*u-.62*u*u)+Math.abs(wd)*.35,0)).addScaledVector(sd,wd)};
+  for(const e of[1,-1]){let m0=at(0,0),e0=m0;for(const u of[.3,.65,1]){const m1=at(u,0),e1=u===1?m1:at(u,e);if(e0!==m0)tri(m0,e0,m1);if(u<1)tri(e0,e1,m1);m0=m1;e0=e1}}}});
+ const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));return o};
 const put=(o,g)=>each(o,m=>{const k=mname(m);m.material=M[k]||M.white;m.castShadow=!['glass','grass','water','paver','asphalt','line','epoxy'].includes(k)&&(o!==got.context||!phone);m.receiveShadow=true;if(M[k]?.transparent)m.renderOrder=2}) || g.add(o);
 async function boot(){
  ready().catch(e=>console.error('homes preload',e)); // homes load in parallel with the hero tower
  let flora;[trees,rooms,flora]=await Promise.all([fetch('trees.json').then(r=>r.json()),fetch('rooms.json').then(r=>r.json()),fetch('model/flora.json').then(r=>r.json())]);
  await Promise.all(first.map(n=>load(n,1)));
- each(got.typical,m=>{const k=mname(m),i=new T.InstancedMesh(flat(m),TM[k],NF);i.instanceMatrix=iM;i.frustumCulled=false;i.castShadow=!['glass','rail','ceil'].includes(k);i.receiveShadow=true;if(['glass','rail'].includes(k))i.renderOrder=2;tower.add(i);inst.push(i)});
+ each(got.typical,m=>{const k=mname(m),i=new T.InstancedMesh(k==='leaf'?leafy(flat(m)):flat(m),TM[k],NF);i.instanceMatrix=iM;i.frustumCulled=false;i.castShadow=!['glass','rail','ceil'].includes(k);i.receiveShadow=true;if(['glass','rail'].includes(k))i.renderOrder=2;tower.add(i);inst.push(i)});
 
  put(got.stilt,S); put(got.site,S); put(got.context,S); put(got.roof,roofG);
  ext=await buildExterior({S,R,cam,TL,GL,M,TM,tex,mt,cl,lit,CTX,uT,uN,U,sun,phone,trees,flora,got,each,mname,flat,put,unpack,redraw(n=3){dirty=n}});
@@ -229,7 +240,7 @@ $('mini').onclick=e=>{if(touring)return;const b=$('mini').getBoundingClientRect(
 {const J=$('joy'),k=$('knob');let id=null;const mv=e=>{if(!walk)return;e.preventDefault();const b=J.getBoundingClientRect(),r=b.width/2;let x=(e.clientX-b.left-r)/r,y=(e.clientY-b.top-r)/r;const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;walk.joy.x=Math.abs(x)<.12?0:x;walk.joy.y=Math.abs(y)<.12?0:y;k.style.transform=`translate(${x*34}px,${y*34}px)`};J.onpointerdown=e=>{id=e.pointerId;try{J.setPointerCapture(id)}catch{}mv(e)};J.onpointermove=e=>e.pointerId===id&&mv(e);J.onpointerup=J.onpointercancel=()=>{id=null;if(walk)walk.joy.x=walk.joy.y=0;k.style.transform=''}}
 // Balcony and sit-out views use the real walk, so the finished flat is there when you turn round.
 function look(n,f,i,quiet){const l=F[f].look[i];return startWalk(n,f,quiet).then(()=>{if(!LK.walk||walkF!==f)return;let best=null,bd=9;for(let x=l.p[0]-2;x<=l.p[0]+2;x+=.1)for(let z=l.p[1]-2;z<=l.p[1]+2;z+=.1){const d=Math.hypot(x-l.p[0],z-l.p[1]);if(d<bd&&walk.can(x,z)){bd=d;best=[x,z]}}if(!best){jumpRoom('balcony');return}Object.assign(walk.st,{x:best[0],z:best[1],yaw:l.y*Math.PI/180,pit:-.1,path:null});mini();dirty=3})}
-const ROOMJ=[['living','Living room',/Living/],['dining','Dining',/Dining/],['master','Master bedroom',/Master Bedroom/],['bed2','Bedroom 2',/Bedroom 2/],['bed3','Bedroom 3',/Bedroom 3/],['bed4','Bedroom 4',/Bedroom 4/],['kitchen','Kitchen',/^Kitchen/],['pooja','Pooja',/Pooja/],['balcony','Balcony',/Balcony|Sit-out/],['bathroom','Bathroom',/Toilet 1|Toilet/]];
+const ROOMJ=[['living','Living room',/Living/],['dining','Dining',/Dining/],['master','Master bedroom',/Master Bedroom/],['bed2','Bedroom 2',/Bedroom 2/],['bed3','Bedroom 3',/Bedroom 3/],['bed4','Bedroom 4',/Bedroom 4/],['kitchen','Kitchen',/^Kitchen/],['pooja','Pooja',/Pooja/],['sitout','Sit-out',/Sit-out/],['balcony','Balcony',/Balcony/],['bathroom','Bathroom',/Toilet 1|Toilet/]];
 function roomFor(f,k){const j=ROOMJ.find(a=>a[0]===k);return j&&rooms.find(r=>r.f===f&&j[2].test(r.n))}
 function jumpRoom(k){const f=LK.ret?.f;if(!f||!walk)return;const r=roomFor(f,k);if(!r)return;const b=F[f].box,cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2;let dx=cx-r.x,dz=cz-r.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const q=r.r[0],x0=Math.min(q[0],q[2])+.35,x1=Math.max(q[0],q[2])-.35,z0=-Math.max(q[1],q[3])+.35,z1=-Math.min(q[1],q[3])-.35,tx=T.MathUtils.clamp(r.x+dx*1.35,x0,x1),tz=T.MathUtils.clamp(r.z+dz*1.35,z0,z1);let best=[tx,tz],score=1e9;for(let x=x0;x<=x1;x+=.18)for(let z=z0;z<=z1;z+=.18){if(!walk.can(x,z))continue;const yaw=Math.atan2(r.z-z,r.x-x),clear=[.35,.7,1.05].filter(d=>walk.can(x+Math.cos(yaw)*d,z+Math.sin(yaw)*d)).length,v=Math.hypot(x-tx,z-tz)-clear*.55;if(v<score){score=v;best=[x,z]}}if(!walk.goTo(...walk.toPx(best[0],best[1]),walk.toPx(r.x,r.z))&&!walk.goTo(...walk.toPx(r.x,r.z))){$('rn').textContent='Tap inside the flat';$('rs').textContent='No clear walking route to that room from here.'}dirty=3;mini();R.domElement.focus({preventScroll:true})}
 function placeLook(k){const P={parking:{p:W(884,1731),y:1.68,w:90},lobby:{p:W(470,1420),y:1.68,w:-75},terrace:{p:W(455,752),y:base(15)+1.8,w:9}}[k];fade(()=>{enter();LK.ret=null;cam.fov=phone?74:64;cam.position.set(P.p[0],P.y,P.p[1]);LK.yaw=P.w;LK.pit=-6;pins()})}
@@ -257,7 +268,7 @@ function panel(){const p=$('panel');let h='';const{n,f}=sel;
  if(mode==='floor')h=`<button id="back">← Whole tower</button><h2>Floor ${n}</h2><p>Four homes, four lifts and a service lift.</p><ul class="rows">${['04','02','03','01'].map(k=>`<li><button data-f="${k}"><span><b>${no(n,k)}</b>, ${F[k].bed} bed</span><small>${F[k].sft.toLocaleString('en-IN')} sq ft, ${status(n,k).toLowerCase()}</small></button></li>`).join('')}</ul><div class="act"><button data-c2="1">Compare two flats</button><button data-cmp="1">Compare all four</button></div>`;
  if(mode==='flat'){const q=F[f],st=status(n,f);
   h=`<button id="back">← Floor ${n}</button><div style="display:flex;justify-content:space-between;align-items:center"><h2>Flat ${no(n,f)}</h2><span class="tag ${st}">${st}</span></div><div class="big"><div><b>${q.sft.toLocaleString('en-IN')}</b>sq ft</div><div><b>${q.bed}</b>bedrooms</div><div><b>${n}</b>floor</div></div>
-  <div class="act"><button data-walk="1" class="pri" style="flex-basis:100%">Walk inside</button>${ROOMJ.filter(j=>roomFor(f,j[0])).map(j=>`<button data-room="${j[0]}">${j[1]}</button>`).join('')}${q.look.map((l,i)=>`<button data-l="${i}">${l.n.replace('-','\u2011')} view</button>`).join('')}<button data-c2="1">Compare</button><button id="share">Share with family</button><button class="pri" id="enq">Ask or book a visit</button></div>
+  <div class="act"><button data-walk="1" class="pri" style="flex-basis:100%">Walk inside</button>${ROOMJ.filter(j=>j[0]!=='sitout'&&j[0]!=='balcony'&&roomFor(f,j[0])).map(j=>`<button data-room="${j[0]}">${j[1]}</button>`).join('')}${q.look.map((l,i)=>`<button data-l="${i}">${l.n.replace('-','\u2011')} view</button>`).join('')}<button data-c2="1">Compare</button><button id="share">Share with family</button><button class="pri" id="enq">Ask or book a visit</button></div>
   ${st!=='Available'?`<p class="fine">This home is ${st.toLowerCase()}. Similar available homes:</p><div class="chips">${[n-1,n+1,n+2].filter(x=>x>=1&&x<=NF&&status(x,f)==='Available').map(x=>`<button data-h="${x}|${f}">Flat ${no(x,f)}</button>`).join('')||'<span>Ask for waitlist</span>'}</div>`:''}
   ${SELL.facts(f,n)}<div class="tabs">${[['rooms','Rooms'],['area','Area'],['sun','Sun'],['facing','Facing'],['fit','Will it fit'],['cost','Cost']].map(a=>`<button data-t="${a[0]}" aria-pressed="${tab===a[0]}">${a[1]}</button>`).join('')}</div>${tabBody(n,f)}`}
  if(touring)h=''; const y=p.scrollTop,keep=p.dataset.k===mode+f; p.innerHTML=h; p.dataset.k=mode+f; p.classList.toggle('on',!!h); p.scrollTop=keep?y:0;
@@ -271,7 +282,7 @@ function enquire(){const a=about(),d=new Date();$('dlg').innerHTML=`<h2 tabindex
  const on=i=>$(i).querySelector('[aria-pressed=true]')?.textContent,up=()=>{const v=on('vd'),t=on('vt');$('msg').value=a.t+(v||t?` I would like to visit${v?' on '+v:''}${t?' at '+t:''}.`:'');link()},link=()=>$('wa').href=waURL($('msg').value);
  for(const i of['vd','vt'])$(i).onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.getAttribute('aria-pressed')==='true';$(i).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',!p);up()};
  $('msg').oninput=link;$('dx').onclick=()=>$('dlg').close();$('dc').onclick=async()=>{try{await navigator.clipboard.writeText($('msg').value);$('dc').textContent='Copied'}catch{$('msg').select()}};up();$('wa').addEventListener('click',()=>{lead('Enquiry: '+a.k,$('msg').value);$('dlg').innerHTML='<h2>Sent to WhatsApp</h2><p style="margin:8px 0 0">Press send there to finish. The builder sees which flat you were looking at, so nobody has to ask.</p><div class="act"><button id="ow2" class="pri">See the owner view</button><button id="dx">Keep exploring</button></div>';$('dx').onclick=()=>$('dlg').close();$('ow2').onclick=()=>{$('dlg').close();demo.owner()}});$('dlg').showModal()}
-$('ask').onclick=enquire;$('ownb').onclick=()=>demo.owner();
+$('ask').onclick=enquire;$('ownb').onclick=()=>demo.owner();if(!PROJECT.ownerView||new URLSearchParams(location.search).get('owner')==='0')document.documentElement.classList.add('noown');
 function floorUI(){for(let n=NF;n>=1;n--){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label','Floor '+n);b.onclick=()=>go('floor',{n});b.onmouseenter=()=>hover(n);b.onmouseleave=()=>hover();$('floors').append(b)}
  $('fsel').innerHTML='<option value="">Pick a floor</option>'+Array.from({length:NF},(_,i)=>`<option value="${NF-i}">Floor ${NF-i}</option>`).join('');$('fsel').onchange=e=>e.target.value?go('floor',{n:+e.target.value}):go('tower')}
 $('bW').onclick=()=>startWalk(sel.n||9,sel.f||'04');$('bT').onclick=()=>go('tower');$('bH').onclick=()=>go('homes');$('bA').onclick=()=>go('area');$('bP').onclick=()=>go('amen');if($('bG'))$('bG').onclick=()=>go('tower');
