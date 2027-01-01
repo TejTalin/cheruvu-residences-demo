@@ -11,8 +11,10 @@ Site part: `photo.js` (photo view overlay), `photo/photo.json` (viewpoints), `ph
 | 904 final pictures, room by room | running since 16:51 (`job2.sh 904`): 360 views first, then stills |
 | 901, 902, 903 final pictures | next (`job2.sh 901` and so on) |
 | City outside | replaced 16:53: own houses with slabs, balconies, tanks, AC units; traffic keeping left, autos, scooters with riders, people on footpaths and the lake walk (`scripts/ext.py`, `vehicles.py`, `people.py`) |
-| Tower on its site in Blender (`scripts/tower.py`) | first views only, needs garden, people, cars |
+| Tower on its site in Blender (`scripts/tower.py`) | planted beds, hedges, people, cars and gate in place 16:57. Weak: plain sky, flat grass, facade too clean, leaves on near trees too large. Night version not tried |
 | Other floors, exterior and life, live view re-bake, defect hunt, report | not started |
+
+Power: the Mac ran on battery from the start of round 2 and was at 6% at 17:01. If it switched off, start again with the line below; the picture being made at that moment is lost, nothing else.
 
 How to resume after a stop: `bash /Users/Talin/Projects/cheruvu-blend/job2.sh 904` skips every finished face and still, publishes each room into `photo/`, and can be rerun any time. One render at a time (`scripts/rb` holds a lock): two at once run out of graphics memory on this 8 GB Mac.
 
