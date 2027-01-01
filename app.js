@@ -10,6 +10,7 @@ import {addRealism} from './realism.js';
 import {makeWalk} from './walk.js';
 import {buildExterior} from './ext.js';
 import {makeLook,KEY} from './look.js';
+import {makeCuller} from './cull.js';
 const FLAT='04';
 import {ownerView,seen,walked,lead,session} from './owner.js';
 const $=i=>document.getElementById(i), NF=14, Z1=4, FF=3.15, base=n=>Z1+(n-1)*FF;
@@ -104,6 +105,8 @@ const CURT='vec3 cc=floor(vec3(vW.x/2.3+40.,(vW.y-4.)/3.15,vW.z/2.3+40.));float 
 const GLOW='vec3 ce=floor(vec3(vW.x/4.3+40.,(vW.y-4.)/3.15,vW.z/4.3+40.));float hh=fract(sin(dot(ce,vec3(12.99,78.2,37.7)))*43758.5);hh=fract(hh+floor(uT*.035+hh*9.)*.317);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.62,.32)*uN*step(.42,hh)*.75+diffuseColor.rgb*.16;';
 const LAMPS='vec3 ce=floor(vec3(vW.x/4.3+40.,(vW.y-4.)/3.15,vW.z/4.3+40.));float hh=fract(sin(dot(ce,vec3(12.99,78.2,37.7)))*43758.5);hh=fract(hh+floor(uT*.035+hh*9.)*.317);totalEmissiveRadiance+=vec3(1.,.66,.3)*uN*step(.42,hh)*1.1;';
 const TM={...M,glass:lit(M.glass,CURT),wallin:lit(M.wallin,hue('wallin')+ROOM),ceil:lit(M.ceil,ROOM),curtain:lit(M.curtain,hue('curtain')+ROOM),marble:lit(M.marble,ROOM),veneer:lit(M.veneer,GLOW),linen:lit(M.linen,GLOW),rug:lit(M.rug,hue('rug')+GLOW),lamp:lit(cl('#f2e6cf',.9),LAMPS)};
+// the tower has its own plain copy of every room wall, level with the walk's. While someone walks inside, that copy sinks 4 cm into the wall so it cannot show over the room's own paint
+const SINK={value:0};{const m=TM.wallin,o=m.onBeforeCompile,k=m.customProgramCacheKey;m.onBeforeCompile=function(q,r){o.call(this,q,r);q.uniforms.uSink=SINK;q.vertexShader='uniform float uSink;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed-=normal*uSink;')};m.customProgramCacheKey=function(){return k.call(this)+'sink'}}
 for(const k of['sofaT','teal','mustard','leather','art'])TM[k]=lit(M[k],hue(k)+GLOW);
 TM.art=lit(M.art,hue('art')+'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.45,.37),.78);'+GLOW); // framed prints seen from outside: quiet paper tones, not coloured stickers
 TM.glass.opacity=.17;TM.glass.envMapIntensity=1.65;
@@ -382,7 +385,7 @@ C.addEventListener('change',()=>{dirty=Math.max(dirty,2)});
 
 
 function size(){R.setSize(innerWidth,innerHeight,false);view.size(innerWidth,innerHeight,R.getPixelRatio());cam.aspect=asp();off();cam.updateProjectionMatrix();dirty=3} addEventListener('resize',size); size();
-let last=0,lt=0,slow=0,lq=0,ld=0;
+let cull=null,last=0,lt=0,slow=0,lq=0,ld=0;
 function frame(t){
  const dt=Math.min(.2,(t-lt)/1000||0);
  if(an){const k=Math.min(1,(t-an.s)/an.ms),e=an.a+(an.b-an.a)*ease(Math.max(0,k));setOpen(e);if(k===1){const f=an.fn;an=null;f&&f()}}
@@ -394,6 +397,8 @@ function frame(t){
  if(dirty>0){if(t-last<200){slow=slow*.95+(t-last)*.05;if(slow>42&&lq<0&&t>9000){lq++;slow=20;R.setPixelRatio(Math.max(.8,R.getPixelRatio()*.75))}}
   last=t;lt=t;dirty--;{{const ft=t;uT.value=ft/1000;wN.offset.set(t*.000012,t*.000018);life&&life.update(calm?0:ft/1000,calm?0:dt);ext&&ext.step(ft/1000,dt);rain&&rain.step(ft/1000)}if(liftPins[0]&&t-lq0>220){lq0=t;liftPins[0].e.innerHTML='Lifts are at floors<small>'+life.lifts.map(l=>Math.round(l.fl)+(l.dir>0?'▲':l.dir<0?'▼':'')).join('  ')+'</small>'}}
   sky.position.copy(cam.position);const dist=cam.position.distanceTo(C.target);cam.near=mode==='look'?.06:Math.max(.3,dist*.02);cam.updateProjectionMatrix();
+  SINK.value=LK.walk?.04:0;
+  if(LK.walk)(cull??=makeCuller(S,phone)).step(cam,R.shadowMap.needsUpdate);else cull?.all();
   view.render(LK.walk?'walk':mode);
   cam.updateMatrixWorld();layPins();
   const d=cam.getWorldDirection(vv);$('needle').setAttribute('transform',`rotate(${T.MathUtils.radToDeg(-Math.atan2(d.x,-d.z))})`)}}
@@ -405,5 +410,5 @@ const tick=t=>{requestAnimationFrame(tick);const d=t-fL;fL=t;if(d<200)fA+=(d-fA)
 let zT=0,zR=0;
 function zoomAt(v,live){const a=Math.max(C.minDistance,6),b=C.maxDistance>890?420:C.maxDistance,o=cam.position.clone().sub(C.target),d=o.length();if(v==null)return T.MathUtils.clamp(1-Math.log(d/a)/Math.log(b/a),0,1);tw=null;const to=a*Math.pow(b/a,1-v);if(live||calm){cam.position.copy(C.target).addScaledVector(o,to/d);dirty=3;return v}zT=to;if(!zR){const s=()=>{const q=cam.position.clone().sub(C.target),l=q.length(),n=l+(zT-l)*.22;cam.position.copy(C.target).addScaledVector(q,(Math.abs(n-zT)<.05?zT:n)/l);dirty=3;zR=Math.abs(n-zT)<.05||tw||mode==='look'?0:requestAnimationFrame(s)};zR=requestAnimationFrame(s)}return v}
 const pxPerM=()=>innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*cam.position.distanceTo(C.target));
-window.demo={furn:v=>setFurn(v),weather,wx:()=>WXN.k,sell:SELL,sales:v=>SELL.sales(v),hour:()=>hourOf(curT),zoom:zoomAt,pxPerM,filmAt:null,camera:()=>[cam.position.x,cam.position.y,cam.position.z,C.target.x,C.target.y,C.target.z,cam.fov],frame:t=>frame(t),ready:pack,owner:()=>ownerView($('own'),{NF,F,status,go}),enquire,info:()=>{R.info.autoReset=true;R.render(S,cam);return{tris:R.info.render.triangles,calls:R.info.render.calls,tex:R.info.memory.textures}},shootAt(p,t,f=45){tw=null;cam.clearViewOffset();cam.fov=f;cam.updateProjectionMatrix();C.enabled=false;cam.position.set(...p);C.target.set(...t);cam.lookAt(...t);document.body.classList.add('bare')},setOpen:e=>setOpen(e),sel,startWalk,walk:()=>walk,go,look,jumpRoom,tour,endTour,setSlider,setFurn,measure,measAt,compare,V,set tab(v){tab=v;panel()},set filt(v){filt=v;panel();paint()},life:()=>life,reel:()=>window.__reel?.counts,realism:()=>window.__realism?.counts,settle(ms=0){const n=performance.now()+ms;tw&&(tw.s=-1e9);an&&(an.s=-1e9);frame(n);frame(n+16);dirty=3;frame(n+32)}};
+window.demo={cull:()=>cull,furn:v=>setFurn(v),weather,wx:()=>WXN.k,sell:SELL,sales:v=>SELL.sales(v),hour:()=>hourOf(curT),zoom:zoomAt,pxPerM,filmAt:null,camera:()=>[cam.position.x,cam.position.y,cam.position.z,C.target.x,C.target.y,C.target.z,cam.fov],frame:t=>frame(t),ready:pack,owner:()=>ownerView($('own'),{NF,F,status,go}),enquire,info:()=>{R.info.autoReset=true;R.render(S,cam);return{tris:R.info.render.triangles,calls:R.info.render.calls,tex:R.info.memory.textures}},shootAt(p,t,f=45){tw=null;cam.clearViewOffset();cam.fov=f;cam.updateProjectionMatrix();C.enabled=false;cam.position.set(...p);C.target.set(...t);cam.lookAt(...t);document.body.classList.add('bare')},setOpen:e=>setOpen(e),sel,startWalk,walk:()=>walk,go,look,jumpRoom,tour,endTour,setSlider,setFurn,measure,measAt,compare,V,set tab(v){tab=v;panel()},set filt(v){filt=v;panel();paint()},life:()=>life,reel:()=>window.__reel?.counts,realism:()=>window.__realism?.counts,settle(ms=0){const n=performance.now()+ms;tw&&(tw.s=-1e9);an&&(an.s=-1e9);frame(n);frame(n+16);dirty=3;frame(n+32)}};
 boot().catch(e=>{console.error(e);$('lp').textContent='The 3D model could not load ('+e.message+'). Check the connection and reload.'});
