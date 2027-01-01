@@ -1,3 +1,22 @@
+# Round 2: photographed homes (started 1 January 2027, 14:07 IST)
+
+Brief: `ROUND2.md` in Tej's Downloads (not committed). Blender sources: `/Users/Talin/Projects/cheruvu-blend` (outside the repo): `scripts/lib.py` helpers, `scripts/b904.py` builds flat 904, `scripts/ext.py` lake, trees and city, `scripts/render.py` stills and cube faces, `scripts/tiles.py` cuts tiles for the site.
+
+Site part: `photo.js` (photo view overlay), `photo/photo.json` (viewpoints), `photo/<flat>/<room>/<level>/<face>_<i>_<j>.jpg`.
+
+| Step | State |
+|---|---|
+| 904 living, first still and panorama in the site | 14:30, shown to Tej |
+| 904 living, second pass | in progress |
+
+Decisions
+- Sun: 14 January, 8:10 AM, azimuth 119.8, elevation 16.9 (true for Hyderabad). The sky is a physical sky model set to the same sun, not a downloaded sky picture.
+- Ivory marble and the rug, painting and ikat patterns are made by code for this project; fabrics, leather and walnut use Poly Haven scans.
+- First panorama is 1024 px a face. Timing on this Mac (M2, 8 GB): about 35 s a face at 1024 px and 20 samples.
+- The three bedroom doors off the living room are shown closed until those rooms are built.
+
+Older log follows.
+
 # Overnight realism run: progress
 
 Branch `overnight-realism`. Concept demo with sample data. Read this first after any stop.
