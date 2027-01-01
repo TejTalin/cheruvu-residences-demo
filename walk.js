@@ -24,7 +24,7 @@ export function makeWalk({S,M,GL,R,TL,rooms,base,phone,got,ui}){
   s+=(textureLod(uM,p+o*vec2(.92,.38),l).rgb+textureLod(uM,p-o*vec2(.92,.38),l).rgb+textureLod(uM,p+o*vec2(-.38,.92),l).rgb+textureLod(uM,p-o*vec2(-.38,.92),l).rgb)*.18;return mix(rad,min(s,vec3(1.15)),uMK);}\n`;
  const night={}, wired=new WeakSet();
  function wire(m){if(wired.has(m))return;wired.add(m);const std=!!m.isMeshStandardMaterial,lmp=!!m.lightMap;if(!std&&!lmp)return;
-  const ob=m.onBeforeCompile,ok=m.customProgramCacheKey?.()||'';const N=m.userData.N=lmp?(night[m.lightMap.uuid]??={value:black,has:{value:0}}):null;
+  const ob=m.onBeforeCompile,ok=m.customProgramCacheKey?.()||'';let N=lmp?(night[m.lightMap.uuid]??={value:black,has:{value:0}}):null;if(N&&m.userData.trim){const o=N,f=m.userData.trim;N={get value(){const t=fmode<2&&emp[f]?.tn;return t&&t.image?t:o.value},has:o.has}}m.userData.N=N;
   m.onBeforeCompile=(s,r)=>{ob&&ob.call(m,s,r);let f=s.fragmentShader;
    if(lmp){f=f.replace('#include <lights_fragment_maps>',T.ShaderChunk.lights_fragment_maps).replace('texture2D( lightMap, vLightMapUv )','lmT(vLightMapUv)').replace('#include <lightmap_pars_fragment>','#include <lightmap_pars_fragment>\n'+LMF);s.uniforms.lightMapN=N;s.uniforms.uLH=N.has;s.uniforms.uLB=Q.uLB;s.uniforms.uLG=Q.uLG}
    if(std){for(const k of['bMin','bMax','bPos','bOn','uM','uMD','uMV','uMI','uMY','uMK','uMS'])s.uniforms[k]=Q[k];
@@ -54,11 +54,17 @@ export function makeWalk({S,M,GL,R,TL,rooms,base,phone,got,ui}){
   // wardrobes still block the way in a semi-furnished flat
   for(const f in L)for(const[t,x0,z0,x1,z1]of L[f]){if(t!==1)continue;const p=toPx(x0-.24,z0-.24),w=toPx(x1+.24,z1+.24);for(let j=Math.round(Math.min(p[1],w[1])-mo.y);j<=Math.max(p[1],w[1])-mo.y;j++)for(let i=Math.round(Math.min(p[0],w[0])-mo.x);i<=Math.max(p[0],w[0])-mo.x;i++)if(i>=0&&j>=0&&i<mw&&j<mh)F[1][j*mw+i]=0}
   free=F}
- const emp={};
+ const emp={};const flat1=(...c)=>{const t=new T.DataTexture(new Uint8Array([...c,255]),1,1);t.colorSpace=T.SRGBColorSpace;t.channel=1;t.needsUpdate=true;return t},flatD=flat1(196,182,163),flatN=flat1(128,112,94);
+ // skirting lit per point: the points that sat behind furniture take the light of the rest of the strip
+ const unshade=g=>{const full={},bare={};for(const k of['_day','_eve']){const a=g.attributes[k];if(!a)continue;full[k]=a;const b=bare[k]=a.clone(),n=a.count,L=i=>.3*a.getX(i)+.6*a.getY(i)+.1*a.getZ(i),s=Array.from({length:n},(_,i)=>L(i)).sort((p,q)=>p-q),lo=s[n*.6|0]*.6;let r=0,e=0,l=0,c=0;for(let i=0;i<n;i++)if(L(i)>=lo){r+=a.getX(i);e+=a.getY(i);l+=a.getZ(i);c++}if(c)for(let i=0;i<n;i++)if(L(i)<lo)b.setXYZ(i,r/c,e/c,l/c)}return{g,full,bare}};
  function dress(f){const q=parts[f];if(!q?.g)return;q.g.traverse(o=>{if(o.userData.tier!=null)o.visible=o.userData.tier<=fmode});
   // the floor must not keep the shadow of a sofa that is no longer there
   if(f==='core'||!q.shell)return;const day=q.shell.day,N=night[day.uuid];if(fmode<2){const e=emp[f]??={};const L=(k,u)=>e[k]??=(()=>{const t=TL.load(u,()=>{dress(f);ui.dirty()});t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.channel=1;t.anisotropy=4;return t})();const a=L('d','tex/wshell_'+f+'_e.jpg'),b=L('n','tex/wshell_'+f+'_en.jpg');if(N){N.full??=N.value;if(b.image)N.value=b}if(a.image)q.shell.mats.forEach(m=>m.lightMap=a)}else{if(N?.full)N.value=N.full;q.shell.mats.forEach(m=>m.lightMap=day)}
-  q.shell.mats.forEach(m=>{const u=m.userData.nU;if(!u)return;u.full??=u.value;const b=fmode<2?emp[f]?.n:null;u.value=b?.image?b:u.full});ver++;pAsk=performance.now()+120}
+  q.shell.mats.forEach(m=>{const u=m.userData.nU;if(!u)return;u.full??=u.value;const b=fmode<2?emp[f]?.n:null;u.value=b?.image?b:u.full});
+  // skirting was baked behind the furniture: with the furniture gone it takes one plain wall-level light
+  if(fmode<2&&q.trim?.length)emp[f].tn??=flatN;
+  q.trim?.forEach(({m,day:d})=>{m.lightMap=fmode<2?flatD:d});q.vtrim?.forEach(v=>{for(const k in v.full)v.g.setAttribute(k,fmode<2?v.bare[k]:v.full[k])});
+  ver++;pAsk=performance.now()+120}
  async function furnish(v){fmode=v;if(v<2)await clearFloor();for(const f in parts)dress(f);if(st.on&&!can(st.x,st.z)){const p=toPx(st.x,st.z);let b=null,bd=1e9;for(let r=1;r<90;r+=2)for(let a=0;a<6.28;a+=.3){const x=p[0]+Math.cos(a)*r,y=p[1]+Math.sin(a)*r;if(okPx(x,y)&&inPart(x,y)&&r<bd){bd=r;b=toW(x,y)}}if(b){st.x=b[0];st.z=b[1]}}ui.dirty()}
  const inPart=(x,y)=>{for(const k in ENTRY){if(k===cur||parts[k]?.g)continue;const e=ENTRY[k],p=8;if(x>e[0]-p&&x<e[2]+p&&y>e[1]-p&&y<e[3]+p)return false}if(!parts.core?.g){const e=ENTRY[cur],p=6;if(x>e[0]-p&&x<e[2]+p&&y>e[1]-p&&y<e[3]+p)return false}return !(x>224&&x<290&&y>1078&&y<1384)};
  const can=(x,z)=>{const[a,b]=toPx(x,z);return okPx(a,b)&&inPart(a,b)};
@@ -80,9 +86,9 @@ export function makeWalk({S,M,GL,R,TL,rooms,base,phone,got,ui}){
      o.traverse(m=>{if(!m.isMesh)return;m.userData.tier=+(m.material.name.match(/\.9([012])$/)?.[1]??0);let c=name(m);
      // no wooden flooring inside: large flat wood/deck floor slabs become marble, furniture keeps wood
      if(c==='wood'||c==='deck'){o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m),v=b.getSize(new T.Vector3());if(v.y<.3&&v.x*v.z>3)c='marble'}
-     const s=c==='door'?M.veneer:M[c]||M.white;if(k==='extra'){m.material=c==='glass'||c==='rail'?clear:c==='mirror'?mir:c==='leaf'?leafM:c==='steel'?stl:roomLit(s);if(m.material.transparent)m.renderOrder=2}else{const lit=!!m.geometry.attributes._day;m.material=cook(s,lit?null:k==='shell'?ls:lu,c,f,lit);}m.castShadow=m.receiveShadow=false});g.add(o)}));
+     const s=c==='door'?M.veneer:M[c]||M.white;if(k==='extra'){m.material=c==='glass'||c==='rail'?clear:c==='mirror'?mir:c==='leaf'?leafM:c==='steel'?stl:roomLit(s);if(m.material.transparent)m.renderOrder=2}else{const lit=!!m.geometry.attributes._day;m.material=cook(s,lit?null:k==='shell'?ls:lu,c,f,lit);if(c==='trim'){m.material.userData.trim=f;m.userData.trim=1}}m.castShadow=m.receiveShadow=false});g.add(o)}));
    await addRoom(f,g,{GL,TL,unpack,phone,mats,refl,lf,lm,redraw:ui.dirty,night:(t,name)=>askNight(f,t,name)});mats.forEach(wire);refl.forEach(wire);
-   fans(f,g); rails(f,g); G.add(g); q.g=g; if(ls){const ms=new Set();g.traverse(o=>{if(o.isMesh&&o.material.lightMap===ls)ms.add(o.material)});q.shell={day:ls,mats:[...ms]}} if(fmode<2)await clearFloor(); dress(f); doors(); return g})(); q.p.catch(()=>{delete parts[f]}); return q.p}
+   fans(f,g); rails(f,g); G.add(g); q.g=g; if(ls){const ms=new Set();g.traverse(o=>{if(o.isMesh&&o.material.lightMap===ls)ms.add(o.material)});q.shell={day:ls,mats:[...ms]};const tr=new Set();q.vtrim=[];g.traverse(o=>{if(!o.userData.trim)return;if(o.material.lightMap)tr.add(o.material);else if(o.geometry.attributes._day)q.vtrim.push(unshade(o.geometry))});q.trim=[...tr].map(m=>({m,day:m.lightMap}))} if(fmode<2)await clearFloor(); dress(f); doors(); return g})(); q.p.catch(()=>{delete parts[f]}); return q.p}
  // ceiling fans, the first thing an Indian buyer looks up at
  const fanM=new T.MeshBasicMaterial({color:'#6d5747'}),fanH=new T.MeshBasicMaterial({color:'#b9a98f'});mats.push(fanM,fanH);
  const bl=new T.BoxGeometry(.52,.008,.115);bl.translate(.37,0,0);const rod=new T.CylinderGeometry(.013,.013,.24,8),hub=new T.CylinderGeometry(.085,.10,.075,24),cup=new T.CylinderGeometry(.055,.03,.05,16);const spin=[],fanG=[];
@@ -129,7 +135,7 @@ export function makeWalk({S,M,GL,R,TL,rooms,base,phone,got,ui}){
  function room(){const[a,b]=toPx(st.x,st.z);const wx=st.x,wy=-st.z;return rooms.find(r=>r.r.some(q=>wx>=Math.min(q[0],q[2])-.1&&wx<=Math.max(q[0],q[2])+.1&&wy>=Math.min(q[1],q[3])-.1&&wy<=Math.max(q[1],q[3])+.1))}
  const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*k};
   // the eye settles: open air is stopped down, the lift lobby opened up. View angle: about 88 degrees across, 55 to 62 up on a desk screen
- let ex=1,lx=0,lz=0;function eye(dt,cam){const jump=Math.hypot(st.x-lx,st.z-lz)>1.2;lx=st.x;lz=st.z;const r=room(),t=!r?1.14:/Sit-out|Balcony/.test(r.n)?.74:/Toilet|Dress|Lobby|Powder|Utility/.test(r.n)?1.08:1;ex=jump||fresh?t:ex+(t-ex)*(1-Math.exp(-dt*1.7));look.expo=ex;if(fresh){fresh--;cam.fov=cam.aspect<1?70:T.MathUtils.clamp(2*Math.atan(Math.tan(.77)/cam.aspect)*57.3,55,62)}}
+ let ex=1,lx=0,lz=0;function eye(dt,cam){const jump=Math.hypot(st.x-lx,st.z-lz)>1.2;lx=st.x;lz=st.z;const r=room(),t=!r?1.14:/Sit-out|Balcony/.test(r.n)?.74:/Dress/.test(r.n)&&r.f==='03'?1.75:/Toilet|Dress|Lobby|Powder|Utility/.test(r.n)?1.08:1;ex=jump||fresh?t:ex+(t-ex)*(1-Math.exp(-dt*1.7));look.expo=ex;if(fresh){fresh--;cam.fov=cam.aspect<1?70:T.MathUtils.clamp(2*Math.atan(Math.tan(.77)/cam.aspect)*57.3,55,62)}}
  function step(dt,cam){eye(dt,cam);for(const r of spin)r.rotation.y-=r.userData.v*dt;let f=(key.w||key.arrowup?1:0)-(key.s||key.arrowdown?1:0)-joy.y,s=(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0)+joy.x;const rt=(key.e?1:0)-(key.q?1:0);if(rt)st.yaw+=rt*dt*1.9;const L=Math.hypot(f,s);if(L>1){f/=L;s/=L}if(L>.05)st.path=null;
   const sp=(key.shift?3.6:2.25);let tx=(Math.cos(st.yaw)*f-Math.sin(st.yaw)*s)*sp,tz=(Math.sin(st.yaw)*f+Math.cos(st.yaw)*s)*sp;
   if(st.path){const P=st.path,p=P[P.i],dx=p.x-st.x,dz=p.z-st.z,d=Math.hypot(dx,dz),last=P.i===P.length-1;if(d<(last?.06:.28)){tx=tz=0;if(p.l){st.yaw=turn(st.yaw,Math.atan2(p.l[1]-st.z,p.l[0]-st.x),1-Math.exp(-dt*2.2))}P.w+=dt;if(P.w>=p.h){P.i++;P.w=0;if(P.i<P.length&&P[P.i].t)ui.say(P[P.i].t);if(P.i>=P.length)st.path=null}}else{const v=Math.min(P.slow||1.35,d*2.2+.25);tx=dx/d*v;tz=dz/d*v;const l=p.l&&d<1.6?p.l:null;st.yaw=turn(st.yaw,l?Math.atan2(l[1]-st.z,l[0]-st.x):Math.atan2(dz,dx),1-Math.exp(-dt*(P.slow?1.5:2.4)))}st.pit+=(-.05-st.pit)*Math.min(1,dt*1.5)}

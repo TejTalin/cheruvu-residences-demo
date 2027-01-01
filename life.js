@@ -1,4 +1,5 @@
 // Everything that moves: traffic on the mapped roads, one resident's car, people, birds, street lights, the gate and the lifts.
+import {autoRide,busRide,scooterRide,carGlass,shadeMat} from './ride.js';
 import * as T from 'three';
 import {unpack} from './app.js';
 import {HZ} from './look.js';
@@ -19,9 +20,10 @@ const LOB=[[3.8,-6,3.2,.50,2.5],[-1.5,-8,3.2,.32,3],[9,-4.6,3.2,.25,1.5],[6.7,10
 export async function makeLife({plants,S,M,GL,uN,phone,W,base,cutG}){
  const j=await fetch('model/life.json').then(r=>r.json()), part={};
  for(const k in j.parts){part[k]=(await GL.parseAsync(await unpack(j.parts[k]),'')).scene;part[k].updateMatrixWorld(true)}
+ part.auto=autoRide();part.bus=busRide();part.bike=scooterRide();part.car.add(carGlass());for(const k in part)part[k].updateMatrixWorld?.(true);
  const X={body:phone?new T.MeshStandardMaterial({roughness:.34,metalness:.1}):new T.MeshPhysicalMaterial({roughness:.5,metalness:.15,clearcoat:1,clearcoatRoughness:.06}),screen:new T.MeshStandardMaterial({color:'#1d2528',roughness:.07,metalness:.35,envMapIntensity:1.5}),autoY:new T.MeshStandardMaterial({color:'#e8b41c',roughness:.5}),skin:new T.MeshStandardMaterial({side:T.DoubleSide,color:'#7a523a',roughness:.9}),hair:new T.MeshStandardMaterial({side:T.DoubleSide,color:'#14100f',roughness:.9}),cloth:new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1}),denim:new T.MeshStandardMaterial({side:T.DoubleSide,color:'#2c3444',roughness:1})};
  const kinds={};
- const kind=(k,n,cols)=>{part.car2=part.car;const im=new T.InstancedBufferAttribute(new Float32Array(n*16),16);im.setUsage(T.DynamicDrawUsage);const ms=[];part[k].traverse(m=>{if(!m.isMesh)return;const nm=m.material.name.replace(/\.\d+$/,''),i=new T.InstancedMesh(m.geometry.clone().applyMatrix4(m.matrixWorld),X[nm]||M[nm]||M.white,n);i.instanceMatrix=im;i.frustumCulled=false;if(nm==='body'||nm==='cloth'){const c=new T.Color();for(let q=0;q<n;q++){const L=k==='bike'&&nm==='cloth'?['#c9c4b8','#4a6377','#7d6a55','#39414c','#8a4b3c','#b9b3a4']:cols;i.setColorAt(q,c.set(L[Math.floor(hash(q+n)*L.length)]))}}S.add(i);ms.push(i)});return kinds[k]={im,ms,n,i:0}};
+ const kind=(k,n,cols)=>{part.car2=part.car;const im=new T.InstancedBufferAttribute(new Float32Array(n*16),16);im.setUsage(T.DynamicDrawUsage);const ms=[];part[k].traverse(m=>{if(!m.isMesh)return;const nm=m.material.name.replace(/\.\d+$/,''),i=new T.InstancedMesh(m.geometry.clone().applyMatrix4(m.matrixWorld),X[nm]||M[nm]||M.white,n);i.instanceMatrix=im;i.userData.kind=k;i.frustumCulled=false;if(nm==='body'||nm==='cloth'){const c=new T.Color();for(let q=0;q<n;q++){const L=(k==='bike'||k==='auto')&&nm==='cloth'?['#c9c4b8','#4a6377','#7d6a55','#39414c','#8a4b3c','#b9b3a4']:cols;i.setColorAt(q,c.set(L[Math.floor(hash(q+n)*L.length)]))}}S.add(i);ms.push(i)});return kinds[k]={im,ms,n,i:0}};
  const q=phone?.55:1, nc=Math.round(96*q)+1, na=Math.round(20*q), nb=Math.round(34*q), nu=4, np=phone?26:60;
  kind('car',nc,['#c4c6c8','#c4c6c8','#c9ccd0','#8d9298','#25272b','#7f1f1f','#2c4766','#c4c6c8','#5b5148']);kind('auto',na,['#fff']);kind('bike',nb,['#6e2420','#22252b','#2a5db0','#d9d9d6','#4a5d3a']);kind('bus',nu,['#c8442f','#e6e2d6','#2f7a55']);kind('person',np,['#a9674a','#4a6377','#d8ccb2','#6b4d62','#55705d','#b39a5c','#dcd9d1','#7f3f45','#39414c','#8d8a80']);kind('woman',np,['#8d3f4a','#2f6b6a','#c08a3e','#6b4a7a','#a9674a','#4a6377','#d8ccb2','#6b4d62','#55705d','#b39a5c','#dcd9d1','#7f3f45','#39414c','#8d8a80']);
  const P={};for(const k in ROADS)P[k]=new Path(ROADS[k].at||ROADS[k].p.map(p=>I(...p)));
@@ -50,7 +52,7 @@ export async function makeLife({plants,S,M,GL,uN,phone,W,base,cutG}){
  const uT={value:0}, bm=new T.MeshBasicMaterial({color:'#b9b6ae',side:T.DoubleSide});bm.onBeforeCompile=h=>{h.uniforms.uT=uT;h.vertexShader='uniform float uT;\n'+h.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=abs(position.z)*.75*sin(uT*8.+instanceMatrix[3].x*.6+float(gl_InstanceID));')};
  const nB=phone?16:30,birds=new T.InstancedMesh(bg,bm,nB);birds.frustumCulled=false;S.add(birds);
  // blob shadows
- const sh=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:glow('rgba(0,0,0,.75)','rgba(0,0,0,.45)'),transparent:true,depthWrite:false,opacity:.75,polygonOffset:true,polygonOffsetFactor:-2}),V.length+1+np);sh.frustumCulled=false;sh.renderOrder=1;S.add(sh);
+ const sh=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadeMat(),V.length+1+np);sh.frustumCulled=false;sh.renderOrder=1;S.add(sh);
  // street lights
  const lp=[];for(const[k,st]of[['lake',40],['main',46],['north',64],['front',30],['cross',34],['west',38]]){const p=P[k],o={};for(let d=20,i=0;d<p.L-10;d+=st,i++){p.at(d,o);const sd=i%2?1:-1,r=ROADS[k].w+3.4;if(k==='front'&&o.z>4&&o.z<36&&o.x+o.nx*r*sd<50)continue;lp.push([o.x+o.nx*r*sd,o.z+o.nz*r*sd,o.nx*-sd,o.nz*-sd])}}
  const NP=lp.length;for(const e of[[36,23.3],[40.5,9.9],[30,8],[16,12],[24,1],[9,-1],[29.5,-14],[-29,-12],[-29,12],[-12,26],[14,26],[-12,-25],[14,-25],[-17,0]])lp.push([...e,0,0]);

@@ -140,6 +140,16 @@ const leafy=g=>{const p=g.attributes.position,ix=g.index,P=[],N=[],far=i=>POTS.e
   for(const e of[1,-1]){let m0=at(0,0),e0=m0;for(const u of[.3,.65,1]){const m1=at(u,0),e1=u===1?m1:at(u,e);if(e0!==m0)tri(m0,e0,m1);if(u<1)tri(e0,e1,m1);m0=m1;e0=e1}}}});
  const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));return o};
 const put=(o,g)=>each(o,m=>{const k=mname(m);m.material=M[k]||M.white;m.castShadow=!['glass','grass','water','paver','asphalt','line','epoxy'].includes(k)&&(o!==got.context||!phone);m.receiveShadow=true;if(M[k]?.transparent)m.renderOrder=2}) || g.add(o);
+// ground-floor lobby: working lift fronts on the four shafts, a reception desk, and a floor that is not lit by the blue sky
+function lobby(){
+ const fl=M.marble.clone();fl.envMapIntensity=.22;fl.color.set('#efe3cf');fl.emissive.set('#8a7a62');fl.emissiveIntensity=.34;each(got.stilt,m=>{if(m.material===M.marble)m.material=fl});
+ const g=new T.Group(),bx=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;g.add(o);return o};
+ const st=new T.MeshStandardMaterial({color:'#b9b4aa',roughness:.38,metalness:.55,envMapIntensity:.5,emissive:'#5a5348',emissiveIntensity:.35}),dk=new T.MeshStandardMaterial({color:'#24211e',roughness:.6}),br=new T.MeshStandardMaterial({color:'#b08a4e',roughness:.35,metalness:.6,emissive:'#4a3515',emissiveIntensity:.5}),wd=new T.MeshStandardMaterial({color:'#8a6242',roughness:.6,emissive:'#3a2616',emissiveIntensity:.45}),tp=new T.MeshStandardMaterial({color:'#ece5d8',roughness:.25,emissive:'#6a6252',emissiveIntensity:.35});
+ const txt=(t,w,h,px,col)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const q=c.getContext('2d');q.fillStyle=col;q.font=px+'px Marcellus,Georgia,serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,256,c.height/2);const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:m,transparent:true}))};
+ ['G','4','9','G'].forEach((f,i)=>{const x=[2.165,-.275,-2.725,-5.115][i],z=-14.27;bx(.43,2.06,.03,x-.222,1.05,z,st);bx(.43,2.06,.03,x+.222,1.05,z,st);bx(.06,2.2,.07,x-.48,1.1,z+.01,br);bx(.06,2.2,.07,x+.48,1.1,z+.01,br);bx(1.02,.07,.07,x,2.17,z+.01,br);bx(.30,.14,.03,x,2.36,z+.01,dk);const t=txt(f,.2,.12,190,'#ffd08a');t.position.set(x,2.36,z+.03);g.add(t);bx(1,.02,.12,x,.045,z+.05,st)});
+ for(const x of[.95,-1.5,-3.92]){bx(.11,.24,.02,x,1.15,-13.085,st);bx(.04,.04,.01,x,1.19,-13.07,br);bx(.04,.04,.01,x,1.10,-13.07,br)}
+ bx(.62,1.02,2.0,2.75,.54,-7.02,wd);bx(.74,.05,2.14,2.75,1.08,-7.02,tp);bx(.03,.5,.34,2.62,1.36,-6.7,dk);
+ const nm=txt('CHERUVU RESIDENCES',1.9,.3,44,'#f0cf96');nm.position.set(1.375,1.95,-7.02);nm.rotation.y=Math.PI/2;g.add(nm);S.add(g)}
 async function boot(){
  ready().catch(e=>console.error('homes preload',e)); // homes load in parallel with the hero tower
  let flora;[trees,rooms,flora]=await Promise.all([fetch('trees.json').then(r=>r.json()),fetch('rooms.json').then(r=>r.json()),fetch('model/flora.json').then(r=>r.json())]);
@@ -147,6 +157,7 @@ async function boot(){
  each(got.typical,m=>{const k=mname(m),i=new T.InstancedMesh(k==='leaf'?leafy(flat(m)):flat(m),TM[k],NF);i.instanceMatrix=iM;i.frustumCulled=false;i.castShadow=!['glass','rail','ceil'].includes(k);i.receiveShadow=true;if(['glass','rail'].includes(k))i.renderOrder=2;tower.add(i);inst.push(i)});
 
  put(got.stilt,S); put(got.site,S); put(got.context,S); put(got.roof,roofG);
+ lobby();
  ext=await buildExterior({S,R,cam,TL,GL,M,TM,tex,mt,cl,lit,CTX,uT,uN,U,sun,phone,trees,flora,got,each,mname,flat,put,unpack,redraw(n=3){dirty=n}});
  const plants=await fetch('plants.json').then(r=>r.json());
  life=await makeLife({plants,S,M,GL,uN,phone,W,base,cutG});
